@@ -36,7 +36,15 @@
  *
  * Events: driftStart driftSwitch driftTick driftEnd brakeAfter tookOff landed
  *   collision nearMiss cornerDone pickup gearChange blowOff handbrake eventEnter
- *   border legStart waystation flowTier boostStart boostEnd grace remark.
+ *   border legStart waystation flowTier boostStart boostEnd grace remark
+ *   handBack (a souvenir left the car at a full shelf: {id, rarity, tags}).
+ *
+ * THE SLOTS (2026-10-27): the car holds `runMods.slots` souvenirs (stock
+ * eight, floor two); parts ride free. A full car takes one by handing one
+ * back. Souvenirs may add to or subtract from the cap (`slots: Â±n`), add
+ * shelf rerolls (`rerolls: n`), or READ the cap and the count â€” the slot
+ * wing below is written in that grammar. Like the shelf counts, slot and
+ * reroll deltas never travel through a mirror.
  *
  * World-facing mods (pickup*, route*) MUST come from ownership alone — never
  * from state — or a resumed run regenerates a different road. The bench
@@ -73,7 +81,7 @@ function copyMods(c, sv, k) {
     const out = {};
     for (const key in part) {
       const v = part[key];
-      if (typeof v !== "number" || key === "hitCap" || key === "extraRoutes" || key === "extraCards" || key === "luckBonus" || WORLD_KEYS.has(key)) continue;
+      if (typeof v !== "number" || key === "hitCap" || key === "extraRoutes" || key === "extraCards" || key === "luckBonus" || key === "slots" || key === "rerolls" || WORLD_KEYS.has(key)) continue;
       out[key] = (key === "slideCeiling" || key === "airSteer") ? v * k : 1 + (v - 1) * k;
     }
     return out;
@@ -1522,6 +1530,79 @@ export const SOUVENIRS = [
     rule: "Every pickup pays +6 boost. All that weight up high: the car rolls more easily (×0.8).",
     mods: () => ({ rollResist: 0.8 }),
     on: { pickup(c) { c.boost(6); } },
+  }),
+
+  // ---------------------------------------------------------------- slots
+  /* THE SLOT WING (2026-10-27). The car holds eight souvenirs; these bend
+   * the number, read it, or trade on it. `cap` is last tick's folded cap
+   * (the fold settles a tick later, which is 8 ms nobody feels). */
+  S({
+    id: "spare-seat", name: "Spare Seat", rarity: "common", tags: ["slots"],
+    blurb: "Someone got out at the last stop. Their things didn't.",
+    rule: "+1 slot.",
+    mods: () => ({ slots: 1 }),
+  }),
+  S({
+    id: "boot-liner", name: "Boot Liner", rarity: "odd", tags: ["slots", "durability"],
+    blurb: "Rubber, ribbed, and never once cleaned.",
+    rule: "+2 slots. Everything behind the seats rattles: landings hit 10% harder.",
+    mods: () => ({ slots: 2, landing: 1.1 }),
+  }),
+  S({
+    id: "travel-light", name: "TRAVEL LIGHT", rarity: "rare", tags: ["slots", "power"],
+    blurb: "A sign off a hostel wall, screwed to the dash where the radio was.",
+    rule: "âˆ’3 slots. Every empty slot adds +6% power and +4% grip.",
+    mods: (c) => {
+      const empty = Math.max(0, (c.B.runMods.slots || 8) - c.B.souvenirs.length);
+      return { slots: -3, power: 1 + 0.06 * empty, grip: 1 + 0.04 * empty };
+    },
+  }),
+  S({
+    id: "full-house", name: "Full House", rarity: "odd", tags: ["slots", "boost", "combo"],
+    blurb: "Five cards, face up, taped above the mirror.",
+    rule: "While every slot is full: boost gains Ã—1.4 and +8% grip. One empty slot and the hand is nothing.",
+    mods: (c) => (c.B.souvenirs.length >= (c.B.runMods.slots || 8) ? { boostGain: 1.4, grip: 1.08 } : { boostGain: 1.001 }),
+  }),
+  S({
+    id: "freight-manifest", name: "Freight Manifest", rarity: "rare", tags: ["slots", "flow"],
+    blurb: "Every line filled in, in pencil, by somebody who meant it.",
+    rule: "+3% flow gain for every slot the car has, full or empty.",
+    mods: (c) => ({ flowGain: 1 + 0.03 * (c.B.runMods.slots || 8) }),
+  }),
+  S({
+    id: "second-opinion", name: "Second Opinion", rarity: "odd", tags: ["slots", "route"],
+    blurb: "A second mechanic, leaning in the doorway, shaking his head.",
+    rule: "+2 shelf rerolls for the journey.",
+    mods: () => ({ rerolls: 2 }),
+  }),
+  S({
+    id: "shrinking-boot", name: "Shrinking Boot", rarity: "exotic", tags: ["slots", "power"],
+    blurb: "The boot is smaller than it was. It will be smaller than it is.",
+    rule: "Every waystation: âˆ’1 slot (down to two) and +12% power, for good. The car you can carry less in goes faster.",
+    init: () => ({ n: 0 }),
+    mods: (c, st) => ({ slots: -st.n, power: 1 + 0.12 * st.n }),
+    on: { waystation(c, st) { st.n++; c.note("Boot shrinks: âˆ’" + st.n + " slot" + (st.n === 1 ? "" : "s")); } },
+  }),
+  S({
+    id: "hermits-shell", name: "Hermit's Shell", rarity: "rare", tags: ["slots", "combo"],
+    blurb: "It moved house eleven times and kept every one.",
+    rule: "+1 slot, and +1 more for every souvenir you hand back. The room a thing leaves is yours.",
+    init: () => ({ n: 0 }),
+    mods: (c, st) => ({ slots: 1 + st.n }),
+    on: { handBack(c, st) { st.n++; c.note("Shell grows: +" + (1 + st.n) + " slots"); } },
+  }),
+  S({
+    id: "pawn-ticket", name: "Pawn Ticket", rarity: "exotic", tags: ["slots", "recovery"],
+    blurb: "Three brass balls over a door in a town you will not see again.",
+    rule: "âˆ’2 slots. Every souvenir you hand back pays out: +1 save banked and +40 boost.",
+    mods: () => ({ slots: -2 }),
+    on: { handBack(c) { c.R.savesBanked = (c.R.savesBanked || 0) + 1; c.boost(40); c.note("Pawned: a save banked"); } },
+  }),
+  S({
+    id: "caravan-hitch", name: "Caravan Hitch", rarity: "exotic", tags: ["slots", "power"],
+    blurb: "A caravan behind. Room for everything; it does nothing for the car.",
+    rule: "+6 slots. Every souvenir past the eighth is towed: âˆ’4% power and âˆ’4% brakes each.",
+    mods: (c) => { const over = Math.max(0, c.B.souvenirs.length - 8); return { slots: 6, power: 1 - 0.04 * over, brake: 1 - 0.04 * over }; },
   }),
 ];
 

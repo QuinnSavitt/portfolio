@@ -1,8 +1,10 @@
 /* Overcrest — waystation and summary screens.
  *
  * Pure DOM: the run layer decides what is offered; this shows it and
- * reports the choice back. Kept deliberately concise — a waystation is a
- * pause for breath, not a shop.
+ * reports the choice back. A waystation is a sign face with the
+ * kilometre post beside it: the shelf is a list of rows (take one thing),
+ * the roads are the arms of a fingerpost (where next). At a full car the
+ * shelf asks for one back before it hands one over.
  */
 
 const $ = (id) => document.getElementById(id);
@@ -16,21 +18,32 @@ export function waystationName(index, seedHash) {
   return a + " " + b;
 }
 
+const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+/* the post column: a stack of stats, the first one big, the crest at the foot */
+function statsHtml(list) {
+  return list.filter(Boolean).map(([k, v], i) =>
+    `<div class="stat${i === 0 ? " lg" : ""}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("") +
+    `<svg class="crest"><use href="#crestmark"/></svg>`;
+}
+
 export function makeWaystationUI() {
   const el = {
-    screen: $("waystation"), over: $("wsOver"), name: $("wsName"),
-    dist: $("wsDist"), score: $("wsScore"), cond: $("wsCond"), saves: $("wsSaves"), time: $("wsTime"), sweepStat: $("wsSweepStat"), sweep: $("wsSweep"), note: $("wsNote"),
+    screen: $("waystation"), over: $("wsOver"), name: $("wsName"), note: $("wsNote"), col: $("wsCol"),
     routes: $("routeCards"), end: $("btnEndHere"), seed: $("wsSeed"), noCard: $("btnNoCard"),
     stageCards: $("wsStageCards"), stageRoutes: $("wsStageRoutes"), cards: $("wsCards"), build: $("wsBuild"),
-    numbers: $("wsNumbers"), album: $("sumAlbum"),
+    numbers: $("wsNumbers"), car: $("wsCar"), album: $("sumAlbum"),
+    shelfHint: $("wsShelfHint"), routeHint: $("wsRouteHint"),
+    hand: $("wsHand"), handHint: $("wsHandHint"), handChips: $("wsHandChips"), trade: $("btnTrade"), reroll: $("btnReroll"),
     sum: $("summary"), sumOver: $("sumOver"), sumTitle: $("sumTitle"), sumGrid: $("sumGrid"), sumSeen: $("sumSeen"),
+    sumUnder: $("sumUnder"), sumCol: $("sumCol"),
     again: $("btnAgain"), same: $("btnSameSeed"), share: $("btnShare"), card: $("btnCard"), map: $("sumMap"),
   };
 
   /* The route, drawn as the line it was. North is wherever the journey
    * went — the line is normalised to fit, because the shape is the story
-   * and the compass is not. On the summary's paper it reads as the recce
-   * marker's red line: start an open circle, the end inked solid. */
+   * and the compass is not. Board ink; the start an open circle, the end
+   * a dot of paint. */
   function drawMap(path) {
     const cv = el.map;
     if (!cv) return;
@@ -48,22 +61,22 @@ export function makeWaystationUI() {
     const ox = (cv.width - (x1 - x0) * sc) / 2, oz = (cv.height - (z1 - z0) * sc) / 2;
     const px = (p) => [ox + (p[0] - x0) * sc, oz + (p[1] - z0) * sc];
     ctx.beginPath();
-    ctx.strokeStyle = "rgba(168,64,47,0.85)";
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#16191b";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "miter";
     const [sx, sy] = px(path[0]);
     ctx.moveTo(sx, sy);
     for (let i = 1; i < path.length; i++) { const [x, y] = px(path[i]); ctx.lineTo(x, y); }
     ctx.stroke();
-    ctx.strokeStyle = "#2b2418";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(sx, sy, 3.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.fillStyle = "#f1ede4";
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     const [ex, ey] = px(path[path.length - 1]);
-    ctx.fillStyle = "#2b2418";
-    ctx.beginPath(); ctx.arc(ex, ey, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f2b21b";
+    ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
   }
 
-  /* The share card: the journey as one image — the line it drew, the
+  /* The share card: the journey as one sign — the line it drew, the
    * numbers that matter, the seed to drive it yourself. Composed on a
    * canvas and saved as a PNG; nothing leaves the machine unless the
    * player posts it somewhere. */
@@ -72,83 +85,81 @@ export function makeWaystationUI() {
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
-    const DISP = '"Saira Condensed", "Arial Narrow", sans-serif';
-    const TYPE = '"Courier Prime", "Courier New", monospace';
-    const PROSE = '"Lora", Georgia, serif';
-    // paper stock, warmed at the centre, browned at the edges
-    ctx.fillStyle = "#ede4cf";
+    const COND = '600 %dpx "Barlow Condensed", "Arial Narrow", sans-serif';
+    const SANS = '%s %dpx "Barlow", "Segoe UI", sans-serif';
+    const font = (tpl, size, w) => tpl.replace("%s", w || "600").replace("%d", size);
+    const POST = "#f1ede4", BOARD = "#16191b", PAINT = "#f2b21b", VERGE = "#7f8a86";
+    ctx.fillStyle = POST;
     ctx.fillRect(0, 0, W, H);
-    const grad = ctx.createRadialGradient(W / 2, H / 2, 160, W / 2, H / 2, 780);
-    grad.addColorStop(0, "rgba(255,246,224,0.5)");
-    grad.addColorStop(1, "rgba(96,74,42,0.22)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-    // the roadbook's punched holes along the top edge
-    ctx.fillStyle = "rgba(24,19,11,0.42)";
-    for (let x = 36; x < W; x += 46) {
-      ctx.beginPath(); ctx.arc(x, 22, 6, 0, Math.PI * 2); ctx.fill();
-    }
-    // the page's edge rule
-    ctx.strokeStyle = "rgba(43,36,24,0.55)";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(9, 9, W - 18, H - 18);
-    // the route — the recce marker's red line, centre-right
+    // the board edge and the paint band along the foot
+    ctx.fillStyle = BOARD;
+    ctx.fillRect(0, 0, W, 8); ctx.fillRect(0, H - 8, W, 8); ctx.fillRect(0, 0, 8, H); ctx.fillRect(W - 8, 0, 8, H);
+    ctx.fillStyle = PAINT;
+    ctx.fillRect(8, H - 20, W - 16, 12);
+    // the route — board ink, the end a dot of paint, centre-right
     if (path && path.length > 2) {
       let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18;
       for (const [x, z] of path) {
         if (x < x0) x0 = x; if (x > x1) x1 = x;
         if (z < z0) z0 = z; if (z > z1) z1 = z;
       }
-      const bx = 560, by = 90, bw = 560, bh = 450;
+      const bx = 600, by = 80, bw = 520, bh = 440;
       const sc = Math.min(bw / Math.max(1, x1 - x0), bh / Math.max(1, z1 - z0));
       const ox = bx + (bw - (x1 - x0) * sc) / 2, oz = by + (bh - (z1 - z0) * sc) / 2;
       const px = (p) => [ox + (p[0] - x0) * sc, oz + (p[1] - z0) * sc];
       ctx.beginPath();
-      ctx.strokeStyle = "rgba(168,64,47,0.88)";
-      ctx.lineWidth = 4.5;
-      ctx.lineJoin = "round";
+      ctx.strokeStyle = BOARD;
+      ctx.lineWidth = 5;
+      ctx.lineJoin = "miter";
       const [sx, sy] = px(path[0]);
       ctx.moveTo(sx, sy);
       for (let i = 1; i < path.length; i++) { const [x, y] = px(path[i]); ctx.lineTo(x, y); }
       ctx.stroke();
-      ctx.strokeStyle = "#2b2418";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = POST; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(sx, sy, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       const [ex, ey] = px(path[path.length - 1]);
-      ctx.fillStyle = "#2b2418";
-      ctx.beginPath(); ctx.arc(ex, ey, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = PAINT;
+      ctx.beginPath(); ctx.arc(ex, ey, 11, 0, Math.PI * 2); ctx.fill();
     }
-    // the words: typewritten officialdom, the plate marque, the serif moment
-    ctx.fillStyle = "#8a7d64";
-    ctx.font = "700 21px " + TYPE;
-    ctx.fillText("A N   E N D L E S S   R A L L Y", 64, 102);
-    ctx.fillStyle = "#2b2418";
-    ctx.font = "700 96px " + DISP;
-    ctx.fillText("OVERCREST", 60, 188);
-    ctx.fillStyle = "#a8402f";
-    ctx.font = "700 62px " + DISP;
-    ctx.fillText((card.dist / 1000).toFixed(1) + " km", 64, 276);
-    ctx.fillStyle = "#5c5240";
-    ctx.font = "400 25px " + TYPE;
-    ctx.fillText(Math.round(card.score).toLocaleString() + " points · " + card.waystations + " waystations", 64, 320);
-    ctx.fillText(card.countries, 64, 356);
+    // the words: a label, the marque, the distance, the record
+    ctx.fillStyle = VERGE;
+    ctx.font = font(SANS, 18);
+    ctx.fillText("A N   E N D L E S S   R A L L Y   R O G U E L I K E", 64, 92);
+    ctx.fillStyle = BOARD;
+    ctx.font = font(COND, 128);
+    ctx.fillText("OVERCREST", 58, 200);
+    ctx.font = font(COND, 88);
+    ctx.fillText((card.dist / 1000).toFixed(1) + " km", 62, 300);
+    ctx.fillStyle = BOARD;
+    ctx.font = font(SANS, 24, "500");
+    ctx.fillText(Math.round(card.score).toLocaleString() + " points · " + card.waystations + " waystations", 64, 344);
+    ctx.fillStyle = VERGE;
+    ctx.font = font(SANS, 22, "400");
+    ctx.fillText(card.countries, 64, 378);
     if (card.moment) {
-      ctx.fillStyle = "#6b5f49";
-      ctx.font = "italic 400 25px " + PROSE;
+      ctx.fillStyle = BOARD;
+      ctx.font = font(SANS, 24, "400");
       // wrap the one moment onto two lines if it runs long
       const words = card.moment.split(" ");
-      let line = "", y = 424;
+      let line = "", y = 440;
       for (const w of words) {
         const t = line ? line + " " + w : w;
-        if (ctx.measureText(t).width > 430) { ctx.fillText(line, 64, y); y += 33; line = w; }
+        if (ctx.measureText(t).width > 470) { ctx.fillText(line, 64, y); y += 32; line = w; }
         else line = t;
       }
       if (line) ctx.fillText(line, 64, y);
     }
-    ctx.fillStyle = "#8a7d64";
-    ctx.font = "700 21px " + TYPE;
-    ctx.fillText("seed  " + card.seed, 64, 556);
-    ctx.fillText("quinnsavitt.com/games/overcrest", 64, 590);
+    ctx.fillStyle = VERGE;
+    ctx.font = font(SANS, 16);
+    ctx.fillText("S E E D", 64, 540);
+    ctx.fillStyle = BOARD;
+    ctx.font = font(COND, 40);
+    ctx.fillText(card.seed, 64, 578);
+    ctx.fillStyle = VERGE;
+    ctx.font = font(SANS, 16);
+    ctx.textAlign = "right";
+    ctx.fillText("Q U I N N S A V I T T . C O M / G A M E S / O V E R C R E S T", W - 64, 578);
+    ctx.textAlign = "left";
     return cv;
   }
 
@@ -160,7 +171,7 @@ export function makeWaystationUI() {
 
   /* Tulip diagrams: each route archetype drawn the way a roadbook draws a
    * junction — a dot where you are, an arrow where the road goes, and the
-   * character of the road in the line between. Ink on the page. */
+   * character of the road in the line between. Board ink on the face. */
   const TULIP = {
     flow:   { d: "M14,56 C14,42 30,46 30,32 C30,22 20,24 20,12", s: [14, 56], e: [20, 12] },
     tech:   { d: "M16,56 V46 H30 V36 H16 V26 H28 V12", s: [16, 56], e: [28, 12] },
@@ -173,108 +184,204 @@ export function makeWaystationUI() {
     const t = TULIP[key] || TULIP.mixed;
     return `<svg viewBox="0 0 44 64" aria-hidden="true">` +
       (t.x ? `<path d="${t.x}" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"/>` : "") +
-      `<path d="${t.d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="${t.d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/>` +
       `<circle cx="${t.s[0]}" cy="${t.s[1]}" r="2.7" fill="currentColor"/>` +
       `<path d="M${t.e[0] - 4.5},${t.e[1] + 7.5} L${t.e[0]},${t.e[1] - 1} L${t.e[0] + 4.5},${t.e[1] + 7.5} Z" fill="currentColor"/>` +
       `</svg>`;
   }
 
   function kindLabel(c) {
-    if (c.kind === "part") return ["PART", "part"];
-    if (c.kind === "service") return ["SERVICE", "service"];
+    if (c.kind === "part") return "Part";
+    if (c.kind === "service") return "Service";
     // the Sweep's own wing wears its contract on the label
-    return [(c.modeOnly === "sweep" ? "SWEEP SOUVENIR · " : "SOUVENIR · ") + c.rarity.toUpperCase(), c.rarity];
+    return (c.modeOnly === "sweep" ? "Sweep souvenir · " : "Souvenir · ") + c.rarity;
   }
 
   function renderBuild(list) {
     el.build.innerHTML = list.length
-      ? list.map((d) => `<span class="sv ${d.kind === "part" ? "part" : ""}" title="${d.rule.replace(/"/g, "&quot;")}">${d.name}</span>`).join("")
+      ? list.map((d) => `<span class="chip ${d.kind === "part" ? "part" : ""}" title="${esc(d.rule)}">${esc(d.name)}</span>`).join("")
       : `<span class="none">Stock Kestrel. Nothing bolted on yet.</span>`;
   }
+  /* the spec sheet: once anything has moved off stock, the stock lines
+   * stand down and only the numbers the build has bent are shown */
+  function renderNumbers(numbers) {
+    let list = numbers || [];
+    if (list.some(([, v]) => v !== "stock")) list = list.filter(([, v]) => v !== "stock");
+    if (el.numbers) el.numbers.innerHTML = list
+      .map(([k, v]) => `<span class="${v === "stock" ? "stock" : ""}"><i>${esc(k)}</i><b>${esc(v)}</b></span>`).join("");
+  }
+  function renderCol(o) {
+    const slots = o.slots || { cap: 8, used: 0 };
+    el.col.innerHTML = statsHtml([
+      ["Distance", (o.dist / 1000).toFixed(1) + " km"],
+      ["Time", o.time || "–"],
+      ["Score", Math.round(o.score).toLocaleString()],
+      ["Car", Math.round(o.cond) + " %"],
+      ["Saves", String(o.saves != null ? o.saves : 0)],
+      ["Slots", slots.used + " of " + slots.cap],
+      ["Rerolls", (o.rerolls || 0) + " left"],
+      o.sweep ? ["Sweep", o.sweep] : null,
+    ]);
+  }
 
-  /* opts: {index, name, dist, score, cond, note, cards[], routes[], build[], seedStr,
-   *        onCard(i, def), onRoute(i, route), onEnd()} */
+  /* opts: {index, name, dist, score, cond, saves, time, sweep, note, numbers[],
+   *        cards[], routes[], build[], seedStr, slots{cap,used}, rerolls, handBack[],
+   *        onCard(i, def, giveId), onReroll()→{cards, rerolls}|null, refresh()→{build, numbers, slots, saves, cond, rerolls},
+   *        onNoCard(), onRoute(i, route), onEnd()} */
   function show(opts) {
     el.over.textContent = "Waystation " + (opts.index + 1);
     el.name.textContent = opts.name;
-    el.dist.textContent = (opts.dist / 1000).toFixed(1) + " km";
-    el.score.textContent = Math.round(opts.score).toLocaleString();
-    el.cond.textContent = Math.round(opts.cond) + "%";
-    // saves in hand: earned at the milestone stops, or given by a souvenir
-    if (el.saves) el.saves.textContent = String(opts.saves != null ? opts.saves : 0);
-    // the logbook clock: arrival → departure (the stop takes half an hour)
-    if (el.time) el.time.textContent = opts.time || "–";
-    // the Sweep's pace for the leg ahead (Sweep runs only)
-    if (el.sweepStat) {
-      el.sweepStat.style.display = opts.sweep ? "" : "none";
-      if (el.sweep) el.sweep.textContent = opts.sweep || "";
-    }
-    el.note.textContent = opts.note;
     el.seed.textContent = opts.seedStr;
+    let cards = opts.cards || [];
+    let slots = opts.slots || { cap: 8, used: 0 };
+    let rerolls = opts.rerolls || 0;
+    const full = () => slots.used >= slots.cap;
+    el.note.textContent = full() && cards.some((c) => c.kind === "souvenir")
+      ? "The car is full. Take one thing and hand one back, or travel on as you are."
+      : opts.note;
     renderBuild(opts.build || []);
-    // the spec sheet: main hands finished [label, value] pairs
-    if (el.numbers) el.numbers.innerHTML = (opts.numbers || [])
-      .map(([k, v]) => `<span class="${v === "stock" ? "stock" : ""}">${k}<b>${v}</b></span>`).join("");
-    // stage 1: cards
-    el.cards.innerHTML = "";
-    const cards = opts.cards || [];
-    if (cards.length) {
-      el.stageCards.style.display = "block";
-      el.stageRoutes.style.display = "none";
+    renderNumbers(opts.numbers || []);
+    renderCol(Object.assign({}, opts, { slots, rerolls }));
+
+    // the pending trade at a full car: a row chosen, a chip chosen
+    let pickAt = -1, giveId = null;
+    const refreshAfterPick = () => {
+      if (!opts.refresh) return;
+      const r = opts.refresh();
+      if (!r) return;
+      renderBuild(r.build || []);
+      renderNumbers(r.numbers || []);
+      if (r.slots) slots = r.slots;
+      if (r.rerolls != null) rerolls = r.rerolls;
+      renderCol(Object.assign({}, opts, r, { slots, rerolls }));
+    };
+    const toRoutes = (taken) => {
+      el.stageCards.style.display = "none";
+      el.stageRoutes.style.display = "block";
+      if (el.car) el.car.style.display = "none";
+      if (el.routeHint) el.routeHint.textContent = taken ? taken + " is in the car." : "";
+    };
+    const take = (i, c, give) => {
+      opts.onCard(i, c, give || null);
+      refreshAfterPick();
+      toRoutes(c.kind === "service" ? "" : c.name);
+    };
+    const paintTrade = () => {
+      const c = cards[pickAt];
+      el.cards.querySelectorAll(".shelf-row").forEach((b, i) => b.classList.toggle("picked", i === pickAt));
+      el.hand.style.display = pickAt >= 0 ? "block" : "none";
+      if (pickAt >= 0) {
+        el.handHint.textContent = `${c.name} goes in its place. The one you give up is gone for the journey.`;
+        el.handChips.innerHTML = (opts.handBack || []).map((h) =>
+          `<button class="chip${h.id === giveId ? " give" : ""}" data-id="${esc(h.id)}" title="${esc(h.rule)}">${esc(h.name)}</button>`).join("");
+      }
+      const ready = pickAt >= 0 && giveId;
+      el.trade.style.display = ready ? "" : "none";
+      if (ready) {
+        const g = (opts.handBack || []).find((h) => h.id === giveId);
+        el.trade.textContent = `Take ${c.name} · hand back ${g ? g.name : ""}`;
+      }
+    };
+    el.handChips.onclick = (e) => {
+      const b = e.target.closest("button.chip");
+      if (!b) return;
+      giveId = giveId === b.dataset.id ? null : b.dataset.id;
+      paintTrade();
+    };
+    el.trade.onclick = () => { if (pickAt >= 0 && giveId) take(pickAt, cards[pickAt], giveId); };
+
+    const renderShelf = () => {
+      el.cards.innerHTML = "";
+      pickAt = -1; giveId = null;
       cards.forEach((c, i) => {
-        const [label, cls] = kindLabel(c);
         const b = document.createElement("button");
-        b.className = "card";
+        b.className = "shelf-row" + (c.rarity === "exotic" || c.rarity === "fabled" ? " band" : "");
         b.innerHTML =
-          `<div class="kind ${cls}">${label}${c.syn ? ` <span class="syn" title="synergy">◆</span>` : ""}</div>` +
-          `<div class="name">${c.name}</div>` +
-          `<div class="rule">${c.rule}</div>` +
-          `<div class="blurb">${c.blurb || ""}</div>`;
+          `<div><div class="k">${esc(kindLabel(c))}${c.syn ? `<b>Touches the build</b>` : ""}</div><div class="nm">${esc(c.name)}</div></div>` +
+          `<div class="rule">${esc(c.rule)}</div>` +
+          `<div class="blurb">${esc(c.blurb || "")}</div>`;
         b.addEventListener("click", () => {
-          opts.onCard(i, c);
-          el.stageCards.style.display = "none";
-          el.stageRoutes.style.display = "block";
-          renderBuild(opts.build || []);
+          // a souvenir at a full car: choose what goes before it comes
+          if (c.kind === "souvenir" && full() && (opts.handBack || []).length) {
+            pickAt = pickAt === i ? -1 : i;
+            if (pickAt < 0) giveId = null;
+            paintTrade();
+            return;
+          }
+          take(i, c, null);
         });
         el.cards.appendChild(b);
       });
+      paintTrade();
+      if (el.shelfHint) el.shelfHint.textContent = full() && cards.some((c) => c.kind === "souvenir")
+        ? `${slots.cap} slots, all full. Taking one means giving one up.`
+        : "Souvenirs change the rules. Parts change the numbers.";
+      el.reroll.style.display = opts.onReroll ? "" : "none";
+      el.reroll.disabled = rerolls <= 0;
+      el.reroll.textContent = rerolls > 0 ? `Reroll the shelf · ${rerolls} left` : "No rerolls left";
+    };
+    if (el.car) el.car.style.display = "";
+    if (cards.length) {
+      el.stageCards.style.display = "block";
+      el.stageRoutes.style.display = "none";
+      renderShelf();
     } else {
       el.stageCards.style.display = "none";
-      el.stageRoutes.style.display = "block";
+      toRoutes("");
     }
+    el.reroll.onclick = () => {
+      if (!opts.onReroll || rerolls <= 0) return;
+      const r = opts.onReroll();
+      if (!r) return;
+      cards = r.cards || [];
+      rerolls = r.rerolls || 0;
+      renderCol(Object.assign({}, opts, { slots, rerolls }));
+      renderShelf();
+    };
     // taking nothing is a real choice (owner asked for it): straight to
     // the roads, the shelf left as found, nothing reported to the run
     if (el.noCard) el.noCard.onclick = () => {
-      el.stageCards.style.display = "none";
-      el.stageRoutes.style.display = "block";
+      toRoutes("");
       // still nothing reported to the run; the marshals' book only notes the choice
       if (opts.onNoCard && cards.length) opts.onNoCard();
     };
     el.routes.innerHTML = "";
     opts.routes.forEach((r, i) => {
       const b = document.createElement("button");
-      b.className = "route";
-      b.innerHTML =
+      b.className = "arm";
+      b.innerHTML = `<div class="arm-in">` +
         `<div class="tulip">${tulipSvg(r.key)}</div>` +
         `<div class="r-body">` +
-        `<div class="tag">${r.tag}${r.changes ? " · INTO " + r.biomeName.toUpperCase() : ""}` +
-        `${r.suits ? ` <span class="suits" title="suits the build">◆</span>` : ""}</div>` +
-        `<div class="name">${r.name}</div>` +
-        `<div class="desc">${r.desc}</div>` +
-        `<div class="meta"><span>${(r.len / 1000).toFixed(1)} km · ${r.reward}</span><span class="danger">${pips(r.danger)}</span></div>` +
+        `<div class="tag">${esc(r.tag)}${r.changes ? " · into " + esc(r.biomeName) : ""}` +
+        `${r.suits ? `<b>Suits the build</b>` : ""}</div>` +
+        `<div class="name">${esc(r.name)}</div>` +
+        `<div class="desc">${esc(r.desc)}</div>` +
+        `</div>` +
+        `<div class="r-num"><div class="km">${(r.len / 1000).toFixed(1)}<i>KM</i></div>` +
+        `<div class="meta"><span>${esc(r.reward)}</span><span class="danger">${pips(r.danger)}</span></div></div>` +
         `</div>`;
       b.addEventListener("click", () => { hide(); opts.onRoute(i, r); });
       el.routes.appendChild(b);
     });
     el.end.onclick = () => { hide(); opts.onEnd(); };
     el.screen.classList.add("on");
+    document.body.classList.add("stopped");   // the top-left boards stand down while a sheet is up
   }
-  function hide() { el.screen.classList.remove("on"); }
+  function hide() { el.screen.classList.remove("on"); document.body.classList.remove("stopped"); }
 
+  /* opts.stats is the full record as [label, value] pairs; the five the
+   * post column carries are lifted out of it by name. */
+  const COL_KEYS = ["Distance", "Score", "Time", "Waystations", "Seed"];
   function showSummary(opts) {
     el.sumOver.textContent = opts.over || "The journey ends";
+    el.sumOver.className = "over" + (opts.caution ? " caution" : "");
     el.sumTitle.textContent = opts.title;
-    el.sumGrid.innerHTML = opts.stats.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join("");
+    const stats = opts.stats || [];
+    const byKey = Object.fromEntries(stats);
+    el.sumCol.innerHTML = statsHtml(COL_KEYS.filter((k) => byKey[k] != null).map((k) => [k, byKey[k]]));
+    el.sumGrid.innerHTML = stats.filter(([k]) => !COL_KEYS.includes(k) && k !== "Countries")
+      .map(([k, v]) => `<div class="stat md"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+    if (el.sumUnder) el.sumUnder.textContent = byKey.Countries || "";
     /* The diary. Every landmark this journey drove, named and dated by
      * light and weather — the part of a summary worth reading rather than
      * scanning. Absent entirely when there is nothing to say, because an
@@ -282,37 +389,40 @@ export function makeWaystationUI() {
      * not a scorecard. */
     const seen = opts.seen || [];
     const moments = opts.moments || [];
-    let seenHtml = "";
+    let left = "", right = "";
     /* The moments first: the three sentences the journey earned. */
     if (moments.length) {
-      seenHtml += `<h4>Moments</h4><ul>${moments.map((t) => `<li>${t}</li>`).join("")}</ul>`;
+      left += `<div class="sum-seen"><h4>Moments</h4><ul>${moments.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
     }
     if (seen.length) {
       const shown = seen.slice(-6);
-      seenHtml +=
-        `<h4>Landmarks</h4><ul>${shown.map((t) => {
+      right +=
+        `<div class="sum-seen"><h4>Landmarks</h4><ul>${shown.map((t) => {
           const i = t.indexOf(" · ");
-          return i < 0 ? `<li>${t}</li>` : `<li>${t.slice(0, i)}<span>${t.slice(i)}</span></li>`;
+          return i < 0 ? `<li>${esc(t)}</li>` : `<li>${esc(t.slice(0, i))}<span>${esc(t.slice(i))}</span></li>`;
         }).join("")}</ul>` +
-        (seen.length > shown.length ? `<div class="more">and ${seen.length - shown.length} more</div>` : "");
+        (seen.length > shown.length ? `<div class="more">and ${seen.length - shown.length} more</div>` : "") + `</div>`;
     }
     /* the marshals' book: what this journey was marked for. Name and the
      * line under it, nothing else; a journey that earned nothing shows
      * no heading at all (a record, not a scorecard) */
     const earned = opts.earned || [];
     if (earned.length) {
-      seenHtml += `<h4>Marked for</h4><ul class="ach-earned">${earned.map((a) =>
-        `<li><b>${a.name}</b><span> · ${a.desc}</span></li>`).join("")}</ul>`;
+      left += `<div class="sum-seen"><h4>Marked for</h4><ul class="ach-earned">${earned.map((a) =>
+        `<li><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></li>`).join("")}</ul></div>`;
     }
-    el.sumSeen.innerHTML = seenHtml;
+    el.sumSeen.innerHTML = (left || right) ? `<div>${left}</div><div>${right}</div>` : "";
+    el.sumSeen.style.display = (left || right) ? "" : "none";
     /* the crew's album: the stills from every cinematic cut the driver
      * rode out — this run only, gone with the page (film, not archive) */
     if (el.album) {
       const album = opts.album || [];
       el.album.innerHTML = album.length
         ? `<h4>The crew's album</h4><div class="album">` + album.map((a, i) =>
-          `<figure data-i="${i}" title="Open full size"><img src="${a.img}" alt="${a.kind} still"><figcaption>${a.kind} · ${a.km} km</figcaption></figure>`).join("") + `</div>`
+          `<figure data-i="${i}" title="Open full size"><img src="${a.img}" alt="${esc(a.kind)} still"><figcaption>${esc(a.kind)} · ${a.km} km</figcaption></figure>`).join("") + `</div>`
         : "";
+      el.album.style.display = album.length ? "" : "none";
+      el.album.style.marginTop = "24px";
       /* clicking a still opens it full size in a new tab (owner ask). A
        * data: URL cannot be a top-level page any more, so it rides a blob
        * URL — and the open happens inside the click, or blockers eat it. */
@@ -360,9 +470,10 @@ export function makeWaystationUI() {
         } catch (e) { /* canvas/download unavailable: the summary is still on screen */ }
       };
     }
-    el.again.onclick = () => { el.sum.classList.remove("on"); opts.onAgain(); };
-    el.same.onclick = () => { el.sum.classList.remove("on"); opts.onSame(); };
+    el.again.onclick = () => { el.sum.classList.remove("on"); document.body.classList.remove("stopped"); opts.onAgain(); };
+    el.same.onclick = () => { el.sum.classList.remove("on"); document.body.classList.remove("stopped"); opts.onSame(); };
     el.sum.classList.add("on");
+    document.body.classList.add("stopped");
   }
 
   return { show, hide, showSummary };

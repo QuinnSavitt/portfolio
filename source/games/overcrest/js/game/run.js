@@ -154,6 +154,10 @@ export function makeRun(world, car, bus) {
      * build), the incident ledger, and the rescue in progress */
     savesUsed: 0, savesBanked: 0, savesEarned: 0, savesLeft: 0,
     incidents: 0, rolls: 0, rescues: 0,
+    /* the shelf rerolls: spent this journey (rides the save, so a reload
+     * cannot mint a fresh shelf) and spent at the current stop (so a resume
+     * re-deals the shelf the player was actually looking at) */
+    rerollsUsed: 0, wsRerolls: 0,
     rescueT: 0, rescueLen: 0, rescueKind: null, rescueFree: false,
     bogT: 0,           // seconds creeping in the deep field (bogged → stranded)
     cleanCur: 0, cleanBest: 0, prevY: null,
@@ -317,6 +321,7 @@ export function makeRun(world, car, bus) {
           // pull-in at exactly its value here (see the arriving branch)
           R.arriveS0 = car.s; R.sweepS0 = R.sweepS;
           R.ws = ws;
+          R.wsRerolls = 0;                 // a fresh stop, a fresh shelf count
           R.arriveT = 0;
           R.pullT = 0;
           R.arriveSig = car.sigma;         // take the wheel where the driver left it

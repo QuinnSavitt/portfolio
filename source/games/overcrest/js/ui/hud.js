@@ -1,4 +1,9 @@
-/* Overcrest — HUD. Minimal by design: the road is the interface. */
+/* Overcrest — HUD. The road has no signs, so this is the signage: boards
+ * read once and passed. The next call is the biggest thing on screen; the
+ * speed, the meters and the charms are small boards at the edges; the
+ * codriver's line is a caption on the bottom line. Nothing here animates
+ * except a board leaving (120 ms, linear) and a charm inverting when it
+ * fires (a cut, not a tween). */
 
 export function makeHud() {
   const el = {
@@ -12,6 +17,7 @@ export function makeHud() {
     boostBar: document.getElementById("boostBar"),
     boostFill: document.querySelector("#boostBar > i"),
     condBar: document.getElementById("condBar"),
+    condRow: document.getElementById("condRow"),
     condFill: document.querySelector("#condBar > i"),
     meters: document.getElementById("meters"),
     sweepRow: document.getElementById("sweepRow"),
@@ -21,7 +27,7 @@ export function makeHud() {
   };
   let lastTier = -1, lastBoost = -1, lastCond = -1, lastGrace = null;
   let sweepShown = false, lastSweep = -1;
-  let msgTimer = 0, toastTimer = 0;
+  let msgTimer = 0, toastTimer = 0, msgLeave = 0;
   const toastEl = document.getElementById("toast");
   let lastSpeed = -1, lastGear = 0;
   let subTimer = 0;
@@ -30,10 +36,15 @@ export function makeHud() {
   function update(car, dt) {
     const kmh = Math.round(Math.abs(car.vx) * 3.6);
     if (kmh !== lastSpeed) { el.speedVal.textContent = kmh; lastSpeed = kmh; }
-    if (car.gear !== lastGear) { el.gearVal.textContent = "GEAR " + car.gear; lastGear = car.gear; }
+    if (car.gear !== lastGear) { el.gearVal.textContent = String(car.gear); lastGear = car.gear; }
     if (msgTimer > 0) {
       msgTimer -= dt;
-      if (msgTimer <= 0) el.hudMsg.classList.remove("on");
+      // the one allowed transition: a board leaving fades for 120 ms so a
+      // word is never cut off mid-read
+      if (msgTimer <= 0) { el.hudMsg.classList.add("leaving"); msgLeave = 0.12; }
+    } else if (msgLeave > 0) {
+      msgLeave -= dt;
+      if (msgLeave <= 0) el.hudMsg.classList.remove("on", "leaving");
     }
     if (subTimer > 0) {
       subTimer -= dt;
@@ -51,31 +62,90 @@ export function makeHud() {
     toastTimer = 2.2;
   }
 
-  /* chip colour by grade: hairpin hot → flat cool. The "safe" ramp keeps
-   * the same hot-to-cool story in Okabe–Ito orange→blue, because red→green
-   * is exactly the axis colourblind eyes lose. */
-  const RAMP = ["#e5573f", "#e5573f", "#e8823c", "#e6ad3f", "#d3c24a", "#a9c66a", "#86c47b", "#7cc4a5"];
-  const RAMP_CB = ["#d55e00", "#d55e00", "#e69f00", "#e6c34a", "#c9c9a8", "#9db8d6", "#79a8dd", "#56b4e9"];
-  let cbSafe = false;
-  function setColour(mode) { cbSafe = mode === "safe"; chipCache = ""; }
-  function chipColor(p) {
-    if (!p || p.gnum == null) return "#b9ab8c";   // unnumbered calls wear plain stock
-    const g = p.gnum;
-    return (cbSafe ? RAMP_CB : RAMP)[Math.max(0, Math.min(7, g))];
+  /* Severity is never carried by hue any more: the numeral and the bent
+   * arrow carry it. setColour stays for the settings sheet's sake (the
+   * "safe" swap now lives in CSS, on the bars). */
+  function setColour() { chipCache = ""; }
+
+  /* THE BENT ARROW: the road ahead, drawn. A stem, then a turn whose angle
+   * is the grade's — a hairpin turns all the way back, a flat barely
+   * bends. Right-handers turn right; left-handers are the mirror. */
+  const TURN = [180, 150, 120, 90, 64, 44, 28, 12];   // degrees, by gnum (hp … flat)
+  const arrowCache = {};
+  function arrowSvg(gnum, dir) {
+    const key = gnum + ":" + dir;
+    if (arrowCache[key]) return arrowCache[key];
+    const th = (TURN[Math.max(0, Math.min(7, gnum))] * Math.PI) / 180;
+    const x0 = 14, y0 = 78, y1 = 46, r = 16;
+    const cx = x0 + r, cy = y1;
+    const a = Math.PI + th;
+    const ex = cx + r * Math.cos(a), ey = cy + r * Math.sin(a);
+    const tx = -Math.sin(a), ty = Math.cos(a);          // heading at the arc's end
+    const nx = -ty, ny = tx;
+    const h = 12, w = 7;
+    const tip = [ex + tx * h, ey + ty * h];
+    const b1 = [ex + nx * w, ey + ny * w], b2 = [ex - nx * w, ey - ny * w];
+    const f = (n) => n.toFixed(1);
+    const inner =
+      `<path d="M${x0},${y0} L${x0},${y1} A${r},${r} 0 0 1 ${f(ex)},${f(ey)}" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>` +
+      `<polygon points="${f(tip[0])},${f(tip[1])} ${f(b1[0])},${f(b1[1])} ${f(b2[0])},${f(b2[1])}"/>`;
+    const svg = `<svg class="arrow" viewBox="0 0 48 80" aria-hidden="true">` +
+      (dir === 1 ? inner : `<g transform="translate(48 0) scale(-1 1)">${inner}</g>`) + `</svg>`;
+    arrowCache[key] = svg;
+    return svg;
   }
 
-  /* upcoming notes → chip strip (skips DOM work when nothing changed).
-   * A chip is a roadbook cell: paper stock, ink lettering, and the grade
-   * colour worn as the cell's printed band (--g), not its whole body. */
+  /* the modifier line, in the codriver's own order: the caution first,
+   * then what the corner does. A sign states a number and a name and
+   * nothing else, so a corner with nothing to add has no line. */
+  function modsOf(note, p) {
+    const out = [];
+    if (p.caution) out.push("caution");
+    if (note.feat === "crest") out.push("over crest");
+    if (note.feat === "jump") out.push("jump into");
+    const m = note.mods || {};
+    if (m.long) out.push("long");
+    if (m.tightens) out.push("tightens " + m.tightens);
+    if (m.opens) out.push("opens " + m.opens);
+    if (m.offcamber) out.push("off camber");
+    if (m.dontcut) out.push("don't cut");
+    return out;
+  }
+  function gradeText(note) {
+    if (note.grade === "hp") return "HP";
+    if (note.grade === "flat") return "FLAT";
+    return String(note.grade);
+  }
+
+  /* upcoming notes → the chip strip (skips DOM work when nothing changed).
+   * The first is the next board: arrow, grade, distance, the modifier
+   * line. The others are the far boards. Under 12 m the distance reads NOW
+   * and a paint rule runs across the chip's foot. */
   function notes(list) {
     const key = list.map((u) => u.phrase.label + "|" + Math.round(u.dist / 10)).join(",");
     if (key === chipCache) return;
     chipCache = key;
     let html = "";
     list.forEach((u, i) => {
-      const band = chipColor(u.phrase);
-      const far = i > 0 ? " far" : "";
-      html += `<div class="call${far}" style="--g:${band}">${u.phrase.label}<small>${u.dist < 12 ? "NOW" : Math.round(u.dist) + " m"}</small></div>`;
+      const n = u.note, p = u.phrase;
+      const now = u.dist < 12;
+      const far = i > 0;
+      const mods = modsOf(n, p);
+      const cls = "call " + (far ? "far" : "next") + (p.caution ? " caution" : "") + (now ? " now" : "");
+      const corner = n.kind === "corner";
+      const head = corner
+        ? arrowSvg(p.gnum, n.dir) + `<b class="grade">${gradeText(n)}</b>`
+        : `<b class="word">${p.label}</b>`;
+      const dist = now ? "NOW" : Math.round(u.dist) + " m";
+      let meta;
+      if (!far) {
+        meta = `<span class="dist">${dist}</span>` + (mods.length ? `<span class="mods">${mods.join(" · ")}</span>` : "");
+      } else {
+        // a far board carries its distance and, at most, the one word that matters
+        const one = p.caution ? "caution" : mods.length ? mods[mods.length - 1] : "";
+        meta = `<span class="dist">${dist}</span>` + (one ? `<span class="mods">${one}</span>` : "");
+      }
+      html += `<div class="${cls}">${head}<div class="meta">${meta}</div></div>`;
     });
     el.noteStrip.innerHTML = html;
   }
@@ -86,8 +156,8 @@ export function makeHud() {
       el.flowPips.forEach((p, i) => p.classList.toggle("on", i < R.tier));
       lastTier = R.tier;
     }
-    /* grace, worn quietly: armed protection lifts the flow pips a shade.
-     * No label, no icon — the zone's cover is felt, never explained. */
+    /* grace, worn quietly: armed protection turns the lit pips to the sign
+     * face. No label, no icon — the zone's cover is felt, never explained. */
     if (!!R.graceArmed !== lastGrace) {
       el.meters.classList.toggle("grace", !!R.graceArmed);
       lastGrace = !!R.graceArmed;
@@ -99,16 +169,19 @@ export function makeHud() {
     if (c !== lastCond) {
       el.condFill.style.width = c + "%";
       el.condBar.classList.toggle("low", c < 35);
+      if (el.condRow) el.condRow.classList.toggle("low", c < 35);
       lastCond = c;
     }
     /* the Sweep's thin margin bar — the addendum's whole HUD allowance.
-     * Full at three minutes in hand; warms when the sweep is close. */
+     * Full at three minutes in hand; red when they're close. */
     if (R.sweepOn && el.sweepRow) {
       if (!sweepShown) { el.sweepRow.style.display = "flex"; sweepShown = true; }
       const w = Math.round(Math.max(0, Math.min(1, (R.sweepMarginS || 0) / 180)) * 100);
       if (w !== lastSweep) {
         el.sweepFill.style.width = w + "%";
-        el.sweepBar.classList.toggle("low", (R.sweepMarginS || 0) < 30);
+        const low = (R.sweepMarginS || 0) < 30;
+        el.sweepBar.classList.toggle("low", low);
+        el.sweepRow.classList.toggle("low", low);
         lastSweep = w;
       }
     } else if (sweepShown) { el.sweepRow.style.display = "none"; sweepShown = false; }
@@ -116,9 +189,10 @@ export function makeHud() {
   function showMeters(on) { el.meters.style.display = on ? "flex" : "none"; }
 
   /* the charm rail (HUD tier "everything"): every souvenir worn on the
-   * dash as a chip. Its name, its fire count, lit while it holds a charge
-   * or stands ready, and a flash the moment it fires. Rebuilt only when
-   * something changed; the flash is the new chip's own animation. */
+   * dash as a small board. Its name, its fire count in paint, a paint
+   * outline while it holds a charge or stands ready, and the inversion the
+   * moment it fires. Rebuilt only when something changed; the flash is the
+   * new board's own (stepped) animation. */
   let charmKey = "", charmFires = {};
   function charms(list) {
     if (!el.charms) return;
@@ -138,10 +212,17 @@ export function makeHud() {
     el.charms.innerHTML = html;
   }
 
-  function message(text, seconds) {
-    el.hudMsg.textContent = text;
-    el.hudMsg.classList.add("on");
+  /* a message board, top left. `kind` names the band: "incident" is red;
+   * "border", "landmark", "road", "seed" and the rest are paint. */
+  const KIND_LABEL = { incident: "Incident", border: "Border", landmark: "Landmark", road: "The road", seed: "Seed", save: "The marshals" };
+  function message(text, seconds, kind) {
+    if (!text) { el.hudMsg.classList.remove("on", "leaving"); msgTimer = 0; msgLeave = 0; return; }
+    const k = kind || "road";
+    el.hudMsg.className = "board msg on" + (k === "incident" ? " caution" : "");
+    el.hudMsg.firstElementChild.textContent = KIND_LABEL[k] || k;
+    el.hudMsg.lastElementChild.textContent = text;
     msgTimer = seconds || 3;
+    msgLeave = 0;
   }
 
   function subtitle(text, seconds) {

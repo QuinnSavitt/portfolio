@@ -26,7 +26,7 @@ import { makeCodriver } from "./game/codriver.js";
 import { makeRun, sweepFactor } from "./game/run.js";
 import { routesFor, OPENER } from "./game/routes.js";
 import { saveRun, loadRun, clearRun, recordBest } from "./game/save.js";
-import { makeBuild, offerCards, DEFAULT_RUNMODS } from "./game/build.js";
+import { makeBuild, offerCards, DEFAULT_RUNMODS, REROLLS_BASE } from "./game/build.js";
 import { findDef } from "./game/souvenirs.js";
 import { collectPickups } from "./game/pickups.js";
 import { makeAtmosphere, DAY_SECONDS } from "./world/atmosphere.js";
@@ -43,7 +43,7 @@ import { makeAchievements, bookFor, ACHIEVEMENTS, ACH_BY_ID } from "./game/achie
 import * as audio from "./audio/audio.js";
 
 // the modules have arrived: second stage of the honest load
-{ const ls = document.getElementById("loadStatus"); if (ls) ls.textContent = "laying the road…"; }
+{ const ls = document.getElementById("loadStatus"); if (ls) ls.textContent = "laying the road…"; const lr = document.getElementById("loadRule"); if (lr) lr.style.setProperty("--p", "64%"); }
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get("debug") === "1";
@@ -392,8 +392,8 @@ function boot() {
 
   const saved = loadRun();
   if (saved && !BOT) {
-    els.btnResume.style.display = "block";
-    els.btnResume.textContent = `Resume ${saved.mode === "sweep" ? "the Sweep" : "journey"}: ${saved.seedStr}, waystation ${saved.wsIndex + 1}`;
+    els.btnResume.style.display = "inline-flex";
+    els.btnResume.innerHTML = `<b>Resume</b><span>${saved.seedStr} · waystation ${saved.wsIndex + 1}${saved.mode === "sweep" ? " · the Sweep" : ""}</span>`;
     els.btnResume.addEventListener("click", () => { leaveAttract(); startRun(saved); });
   }
 
@@ -403,28 +403,29 @@ function boot() {
   const galBtn = document.getElementById("btnPostcards");
   const gal = document.getElementById("gallery");
   const meta0 = loadMeta();
-  if (!BOT && ((meta0.postcards && meta0.postcards.length) || meta0.runs)) galBtn.style.display = "block";
+  if (!BOT && ((meta0.postcards && meta0.postcards.length) || meta0.runs)) galBtn.style.display = "inline-flex";
   galBtn.addEventListener("click", () => {
     const meta = loadMeta();
+    /* the post column: the records, the biggest first */
+    const stat = (k, v, lg) => `<div class="stat${lg ? " lg" : ""}"><span>${k}</span><b>${v}</b></div>`;
     document.getElementById("galBest").innerHTML =
-      `<span>Journeys<b>${meta.runs || 0}</b></span>` +
-      `<span>Best distance<b>${((meta.bestDist || 0) / 1000).toFixed(1)} km</b></span>` +
-      `<span>Best score<b>${Math.round(meta.bestScore || 0).toLocaleString()}</b></span>` +
-      `<span>Most waystations<b>${meta.bestWaystations || 0}</b></span>` +
-      ((meta.sweepRuns || 0) > 0
-        ? `<span>Sweep best<b>${((meta.bestSweepDist || 0) / 1000).toFixed(1)} km · ${meta.bestSweepWaystations || 0} stops</b></span>`
-        : "") +
-      `<span>Lifetime<b>${((meta.totalDist || 0) / 1000).toFixed(0)} km</b></span>`;
+      stat("Postcards", (meta.postcards || []).length, true) +
+      stat("Journeys", meta.runs || 0) +
+      stat("Lifetime", ((meta.totalDist || 0) / 1000).toFixed(1) + " km") +
+      stat("Longest", ((meta.bestDist || 0) / 1000).toFixed(1) + " km") +
+      stat("Best score", Math.round(meta.bestScore || 0).toLocaleString()) +
+      ((meta.sweepRuns || 0) > 0 ? stat("Sweep best", `waystation ${meta.bestSweepWaystations || 0}`) : "") +
+      `<svg class="crest"><use href="#crestmark"/></svg>`;
     const byCountry = {};
     for (const c of meta.postcards || []) (byCountry[c.country || "Elsewhere"] = byCountry[c.country || "Elsewhere"] || []).push(c);
     const list = document.getElementById("galList");
     const names = Object.keys(byCountry);
     list.innerHTML = names.length
       ? names.map((n) =>
-        `<h4>${n}</h4><ul>${byCountry[n].map((c) => {
+        `<h4>${n}<em>· ${byCountry[n].length}</em></h4><ul>${byCountry[n].map((c) => {
           const t = describeCard(c);
           const i = t.indexOf(" · ");
-          return i < 0 ? `<li>${t}</li>` : `<li>${t.slice(0, i)}<span>${t.slice(i)}</span></li>`;
+          return i < 0 ? `<li><b>${t}</b></li>` : `<li><b>${t.slice(0, i)}</b><span>${t.slice(i)}</span></li>`;
         }).join("")}</ul>`).join("")
       : `<div class="none">Nothing collected yet. Landmarks you drive become postcards.</div>`;
     gal.classList.add("on");
@@ -437,11 +438,16 @@ function boot() {
    * terms as the postcards: once there has been a journey. */
   const achBtn = document.getElementById("btnAchievements");
   const achSheet = document.getElementById("achievements");
-  if (!BOT && (meta0.runs || (meta0.achievements && Object.keys(meta0.achievements).length))) achBtn.style.display = "block";
+  if (!BOT && (meta0.runs || (meta0.achievements && Object.keys(meta0.achievements).length))) achBtn.style.display = "inline-flex";
   const renderBook = (unlocked) => {
     const book = bookFor(unlocked);
     const done = Object.keys(unlocked).filter((k) => ACH_BY_ID[k]).length;
-    document.getElementById("achCount").innerHTML = `<span>Marked<b>${done}</b></span><span>Of<b>${ACHIEVEMENTS.length}</b></span>`;
+    /* the post column: the tally, then every chapter's */
+    document.getElementById("achCount").innerHTML =
+      `<div class="stat lg"><span>Marked</span><b>${done} of ${ACHIEVEMENTS.length}</b></div>` +
+      (book.some((ch) => ch.done > 0) ? book.filter((ch) => ch.done > 0) : book).slice(0, 5)
+        .map((ch) => `<div class="stat"><span>${ch.title}</span><b>${ch.done} / ${ch.total}</b></div>`).join("") +
+      `<svg class="crest"><use href="#crestmark"/></svg>`;
     const when = (rec) => {
       if (!rec) return "";
       const d = new Date(rec.at);
@@ -449,7 +455,7 @@ function boot() {
       return [rec.seed, rec.km != null ? rec.km.toFixed(1) + " km in" : "", day].filter(Boolean).join(" · ");
     };
     document.getElementById("achList").innerHTML = book.map((ch) =>
-      `<h4>${ch.title}<em>${ch.done} / ${ch.total}</em></h4><ul>` +
+      `<h4><b>${ch.title}</b><em>${ch.done} of ${ch.total}</em></h4><ul>` +
       ch.listed.map((a) => {
         const rec = unlocked[a.id];
         return `<li class="${rec ? "done" : "todo"}${a.kind !== "skill" ? " " + a.kind : ""}"><b>${a.name}</b><span>${a.desc}</span>` +
@@ -460,6 +466,17 @@ function boot() {
   };
   achBtn.addEventListener("click", () => { renderBook(loadMeta().achievements || {}); achSheet.classList.add("on"); });
   document.getElementById("btnAchClose").addEventListener("click", () => achSheet.classList.remove("on"));
+  /* a way out that is not at the bottom of a scroll: Escape, or a click on
+   * the scrim beside the sheet, closes the diary and the book */
+  window.addEventListener("keydown", (e) => {
+    if (e.code !== "Escape") return;
+    if (gal.classList.contains("on")) { gal.classList.remove("on"); e.stopPropagation(); }
+    else if (achSheet.classList.contains("on")) { achSheet.classList.remove("on"); e.stopPropagation(); }
+  }, true);
+  for (const scr of [gal, achSheet]) scr.addEventListener("click", (e) => { if (e.target === scr) scr.classList.remove("on"); });
+  /* the settings from the title: the pause sheet in its settings dress, over
+   * the attract drive, which keeps going so a HUD or camera change shows */
+  document.getElementById("btnSettings").addEventListener("click", () => G.pauseUI.show("settings"));
   /* `?achprobe=1` — the book with a spread of marks in it, for the shots */
   if (params.get("achprobe") === "1") {
     const fake = {};
@@ -467,7 +484,7 @@ function boot() {
       "something-bolted-on", "the-northern-lights", "odd-one-this", "that-tree-again", "spectators", "on-camera", "ten-in-the-dark"]) {
       fake[id] = { at: Date.now(), seed: "FROST-LOON-30", km: 14.2 };
     }
-    achBtn.style.display = "block";
+    achBtn.style.display = "inline-flex";
     renderBook(fake);
     achSheet.classList.add("on");
   }
@@ -498,10 +515,10 @@ function boot() {
    * the Sweep) on a fresh profile, so the title's full layout can be
    * screenshotted without first earning it */
   if (params.get("titleprobe") === "1") {
-    els.btnResume.style.display = "block";
-    els.btnResume.textContent = "Resume journey: FROST-LOON-30, waystation 3";
-    galBtn.style.display = "block";
-    if (sweepBtn) sweepBtn.style.display = "block";
+    els.btnResume.style.display = "inline-flex";
+    els.btnResume.innerHTML = "<b>Resume</b><span>FROST-LOON-30 · waystation 3 · the Sweep</span>";
+    galBtn.style.display = "inline-flex";
+    if (sweepBtn) sweepBtn.style.display = "inline-flex";
   }
 
   if (BOT) {
@@ -695,6 +712,8 @@ function startRun(saved) {
       pickups: saved.pickups || 0, coldDist: saved.coldDist || 0,
       savesUsed: saved.savesUsed || 0, savesBanked: saved.savesBanked || 0,
       incidents: saved.incidents || 0, rolls: saved.rolls || 0, rescues: saved.rescues || 0,
+      // the shelf rerolls spent, and spent at this stop (the same shelf comes back)
+      rerollsUsed: saved.rerollsUsed || 0, wsRerolls: saved.wsRerolls || 0,
     });
     G.car.damage = saved.damage || 0;
     // the car resumes looking and driving the way it left
@@ -778,7 +797,7 @@ function startRun(saved) {
    * feels; the summary says what it cost. */
   G.bus.on("rollover", () => {
     if (G.attract) return;
-    G.hud.message("ROLLED", 1.6);
+    G.hud.message("ROLLED", 1.6, "incident");
     if (G.codriver) G.codriver.moment("rolled");
     if (G.input && G.input.rumble) G.input.rumble(0.8, 0.9, 500);
   });
@@ -787,17 +806,17 @@ function startRun(saved) {
     const what = kind === "roof" ? "ON THE ROOF" : kind === "water" ? "IN THE WATER" : kind === "fall" ? "OVER THE EDGE" : "STUCK";
     const left = savesLeft != null ? savesLeft : G.run.R.savesLeft;
     const saves = `${left} save${left === 1 ? "" : "s"} left`;
-    G.hud.message(helped ? `${what}: ${free ? "the car answers" : kind === "roof" ? `spectators push (${saves})` : `a tow (${saves})`}` : `${what}: NO SAVES`, 3);
+    G.hud.message(helped ? `${what}: ${free ? "the car answers" : kind === "roof" ? `spectators push (${saves})` : `a tow (${saves})`}` : `${what}: NO SAVES`, 3, "incident");
     if (G.codriver) G.codriver.moment(!helped ? "noHelp" : kind === "roof" ? "roof" : "tow");
   });
   G.bus.on("saveEarned", () => {
     if (G.attract) return;
-    G.hud.message("A SAVE EARNED", 2.6);
+    G.hud.message("A SAVE EARNED", 2.6, "save");
     if (G.codriver) G.codriver.moment("saveEarned");
   });
   G.bus.on("rescue", ({ free }) => {
     if (G.attract) return;
-    G.hud.message(free ? "BACK ON THE ROAD, NO CHARGE" : "BACK ON THE ROAD", 2);
+    G.hud.message(free ? "BACK ON THE ROAD, NO CHARGE" : "BACK ON THE ROAD", 2, "rescue");
     if (G.codriver) G.codriver.moment("rescued");
   });
   G.cam.state.reducedMotion = G.settings.motion === "reduced";
@@ -875,7 +894,7 @@ function startRun(saved) {
   G.lastT = performance.now();
   G.hud.showMeters(true);
   // `?quiet=1`: no boot banner — for screenshots that frame the game itself
-  if (!saved && !G.attract && params.get("quiet") !== "1") G.hud.message(BOT ? "SELF-DRIVE, SEED " + G.seedStr : "SEED " + G.seedStr, 4);
+  if (!saved && !G.attract && params.get("quiet") !== "1") G.hud.message(BOT ? "SELF-DRIVE · " + G.seedStr : G.seedStr, 4, "seed");
   // `?pauseprobe=1` — the settings sheet up over the drive, for the shots
   if (params.get("pauseprobe") === "1" && !G.attract) setTimeout(() => { G.paused = true; G.pauseUI.show(); }, 600);
   if (!G.attract) history.replaceState(null, "", "?seed=" + encodeURIComponent(G.seedStr) + (BOT ? "&bot=1" : "") + (DEBUG ? "&debug=1" : ""));
@@ -966,7 +985,15 @@ function onArrived(ws) {
     G.wsClock = { arr: G.atmo.A.u, dep: G.atmo.A.u };
   }
   G.resumedWs = -1;
-  // autosave: seed + choices + stats
+  autosave(ws);
+  G.wsRealT = 0;
+}
+
+/* the autosave: seed + choices + stats. Written on arrival, and again on
+ * every choice made at the stop (a card taken, one handed back, the shelf
+ * rerolled) so that a reload cannot take a choice back — the reroll count
+ * rides the save, or save-scum makes rerolls free. */
+function autosave(ws) {
   const R = G.run.R;
   saveRun({
     seedStr: G.seedStr, choices: G.choices, cardIds: G.cardIds, wsIndex: ws.index,
@@ -999,8 +1026,9 @@ function onArrived(ws) {
     path: G.path.length > 1600 ? G.path.filter((_, i) => i % 2 === 0) : G.path,
     // the marshals' book: this journey's ledger (a resume must not forget a near miss)
     ach: G.ach ? G.ach.J : undefined,
+    // the shelf rerolls: spent this journey, and spent at this stop
+    rerollsUsed: R.rerollsUsed || 0, wsRerolls: R.wsRerolls || 0,
   });
-  G.wsRealT = 0;
 }
 
 /* What the journey has DONE so far — the key to the gated shelf. Souvenirs
@@ -1039,21 +1067,32 @@ function openWaystation() {
   const margin = G.sweep ? Math.max(0, R.sweepBankS || 0) : 0;
   const luck = Math.min(1.5, (G.world.route && G.world.route.danger >= 3 ? 0.55 : 0.1) + Math.min(0.5, ws.index * 0.05)
     + rm.luckBonus + (strange ? 0.55 : 0) + Math.min(0.4, margin / 300));
-  const cardR = rng(hashCombine(G.seed, 0xca4d + ws.index * 17));
-  const cards = offerCards(cardR, G.build.ids(), Math.max(1, 3 + rm.extraCards + (strange ? 1 : 0)), luck, R.condition, journeyStats(),
-    G.sweep ? "sweep" : "drive", { serviceAlways: rm.serviceAlways, noCommons: rm.noCommons });
-  /* SYNERGY: a card that touches something owned gets a marker — a
-   * marker, not an explanation. Protect the "ohhhh". */
-  const ownedTags = new Set();
-  for (const sv of G.build.B.souvenirs) for (const t of sv.def.tags || []) ownedTags.add(t);
-  for (const c of cards) c.syn = c.kind === "souvenir" && (c.tags || []).some((t) => ownedTags.has(t));
-  const buildDefs = G.build.B.souvenirs.map((s) => s.def).concat(G.build.B.parts.map((p) => p.def));
+  /* THE SHELF, dealt. A reroll deals again from a different seed — the
+   * count of rerolls spent at this stop is part of the seed, so a resume
+   * re-deals the shelf the player was actually looking at. */
+  const dealShelf = () => {
+    const cardR = rng(hashCombine(G.seed, 0xca4d + ws.index * 17 + 7919 * (R.wsRerolls || 0)));
+    const cards = offerCards(cardR, G.build.ids(), Math.max(1, 3 + rm.extraCards + (strange ? 1 : 0)), luck, R.condition, journeyStats(),
+      G.sweep ? "sweep" : "drive", { serviceAlways: rm.serviceAlways, noCommons: rm.noCommons });
+    /* SYNERGY: a card that touches something owned gets a marker — a
+     * marker, not an explanation. Protect the "ohhhh". */
+    const ownedTags = new Set();
+    for (const sv of G.build.B.souvenirs) for (const t of sv.def.tags || []) ownedTags.add(t);
+    for (const c of cards) c.syn = c.kind === "souvenir" && (c.tags || []).some((t) => ownedTags.has(t));
+    return cards;
+  };
+  const cards = dealShelf();
+  /* THE SLOTS: how many souvenirs the car holds, and the rerolls left this
+   * journey (a base allowance plus whatever the build grants, minus spent) */
+  const rerollsLeft = () => Math.max(0, REROLLS_BASE + (G.build.runMods.rerolls || 0) - (R.rerollsUsed || 0));
+  const handBack = () => G.build.B.souvenirs.map((sv) => ({ id: sv.def.id, name: sv.def.name, rule: sv.def.rule }));
+  const buildDefs = () => G.build.B.souvenirs.map((s) => s.def).concat(G.build.B.parts.map((p) => p.def));
   /* `?showws=routes`: advance to the route stage the way a player does —
    * a real click on the first card after the sheet opens, so a screenshot
    * shows real state (the tulips are unreachable by URL otherwise) */
   if (SHOWWS && params.get("showws") === "routes") {
     setTimeout(() => {
-      const c = document.querySelector("#wsCards .card");
+      const c = document.querySelector("#wsCards .shelf-row");
       if (c) c.click();
     }, 0);
   }
@@ -1061,7 +1100,8 @@ function openWaystation() {
    * etc"): the build's folded physics numbers against stock, plus every
    * run rule a souvenir has bent. Read here so the UI stays dumb. */
   const pctOf = (v) => { const d = Math.round((v - 1) * 100); return d === 0 ? "stock" : (d > 0 ? "+" : "") + d + "%"; };
-  const bm = G.build.B.mods;
+  const numbersOf = () => {
+  const bm = G.build.B.mods, rm = G.build.runMods;
   const numbers = [
     ["Power", pctOf(bm.power)], ["Grip", pctOf(bm.grip)], ["Brakes", pctOf(bm.brake)],
     ["Aero drag", pctOf(bm.drag)], ["Off-road drag", pctOf(bm.offDrag)], ["Stability", pctOf(bm.stability)],
@@ -1082,6 +1122,8 @@ function openWaystation() {
   if (rm.extraCards) numbers.push(["Extra cards", "+" + rm.extraCards]);
   if (rm.hitCap < Infinity) numbers.push(["Dent cap", String(rm.hitCap)]);
   if (rm.autoBoost) numbers.push(["Auto boost", "on"]);
+  return numbers;
+  };
   G.wsui.show({
     index: ws.index,
     name: waystationName(ws.index, hash32(G.seed) % 1000),
@@ -1094,12 +1136,25 @@ function openWaystation() {
     time: G.wsClock && Math.abs(G.wsClock.dep - G.wsClock.arr) > 1e-6
       ? clockOf(G.wsClock.arr) + " → " + clockOf(G.wsClock.dep)
       : clockOf(G.wsClock ? G.wsClock.dep : G.atmo.A.u),
-    numbers,
+    numbers: numbersOf(),
+    slots: G.build.slots(), rerolls: rerollsLeft(), handBack: handBack(),
     note: R.condition >= 99
       ? "Quick service. Nothing to fix. She’s running sweet."
       : "Quick service. The mechanic tightens what rattled loose. Car +15%.",
-    cards, routes, build: buildDefs, seedStr: G.seedStr,
-    onCard: (i, def) => {
+    cards, routes, build: buildDefs(), seedStr: G.seedStr,
+    /* after a pick the sheet re-reads the car: the strip, the numbers, the
+     * slots, the saves a hand-back may have banked */
+    refresh: () => ({ build: buildDefs(), numbers: numbersOf(), slots: G.build.slots(), saves: R.savesLeft, cond: R.condition, rerolls: rerollsLeft() }),
+    /* REROLL: the shelf dealt again, the count saved at once */
+    onReroll: () => {
+      if (rerollsLeft() <= 0) return null;
+      R.rerollsUsed = (R.rerollsUsed || 0) + 1;
+      R.wsRerolls = (R.wsRerolls || 0) + 1;
+      if (G.ach) G.ach.event("reroll", {});
+      autosave(ws);
+      return { cards: dealShelf(), rerolls: rerollsLeft() };
+    },
+    onCard: (i, def, giveId) => {
       if (def.kind === "service") {
         // a full service is also a wash and an alignment: the mud goes,
         // the pull goes, the soft corner is trued up
@@ -1108,14 +1163,24 @@ function openWaystation() {
         G.car.pullDir = 0; G.car.softW = -1;
         G.hud.toast("Full service");
         if (G.ach) G.ach.event("service", {});
+        autosave(ws);
         return;
+      }
+      /* HAND ONE BACK: at a full car the souvenir given up leaves first,
+       * so the slot it held is the one the new card takes */
+      if (giveId && def.kind === "souvenir") {
+        if (G.build.remove(giveId)) {
+          const at = G.cardIds.indexOf(giveId);
+          if (at >= 0) G.cardIds.splice(at, 1);
+          if (G.ach) G.ach.event("handBack", { id: giveId });
+        }
       }
       G.build.add(def);
       G.cardIds.push(def.id);
-      buildDefs.push(def);
       applyBuild(G.kestrel, G.build.ids());
       G.hud.toast(def.name);
       if (G.ach) G.ach.event("card", { id: def.id, kind: def.kind, rarity: def.rarity, tags: def.tags || [] });
+      autosave(ws);
     },
     onNoCard: () => { if (G.ach) G.ach.event("declined", {}); },
     onRoute: (i, route) => departWith(i, route),
@@ -1136,7 +1201,7 @@ function departWith(i, route) {
   G.world.ensure(G.car.s);
   G.chunks.fill(G.car.s, 160);
   G.cam.setMode("chase");
-  G.hud.message(route.name.toUpperCase() + " · " + route.tag, 3.5);
+  G.hud.message(route.name.toUpperCase() + " · " + route.tag, 3.5, "road");
   const km = (route.len / 1000).toFixed(1).replace(".0", "");
   const into = route.changes ? ` into ${route.biomeName}.` : "";
   if (!G.attract) setTimeout(() => audio.speak(`${route.name}. ${route.tag.toLowerCase()}. ${km} kilometres${into}`, false), 500);
@@ -1158,8 +1223,10 @@ function botDepart() {
   const rm = G.build.runMods;
   const cards = offerCards(cardR, G.build.ids(), 3, 0.4, R.condition, journeyStats(), G.sweep ? "sweep" : "drive",
     { serviceAlways: rm.serviceAlways, noCommons: rm.noCommons });
-  const pick = cards.find((c) => c.kind !== "service") || cards[0];
-  if (pick && pick.kind !== "service") { G.build.add(pick); G.cardIds.push(pick.id); applyBuild(G.kestrel, G.build.ids()); }
+  // a full car takes a part or nothing: the bot never hands one back
+  const sl = G.build.slots();
+  const pick = cards.find((c) => c.kind !== "service" && (c.kind !== "souvenir" || sl.used < sl.cap)) || cards[0];
+  if (pick && pick.kind !== "service" && (pick.kind !== "souvenir" || sl.used < sl.cap)) { G.build.add(pick); G.cardIds.push(pick.id); applyBuild(G.kestrel, G.build.ids()); }
   const routes = offeredRoutes();
   const idx = Math.max(0, routes.findIndex((r) => r.changes));
   departWith(idx, routes[idx]);
@@ -1217,6 +1284,7 @@ function onOver({ reason }) {
   G.wsui.showSummary({
     over: end[0],
     title: end[1],
+    caution: reason !== "parked",
     stats: [
       ["Distance", (R.dist / 1000).toFixed(1) + " km"],
       ["Score", Math.round(R.score).toLocaleString()],
@@ -1275,7 +1343,7 @@ function renderBuildPanel() {
   const aff = buildAffinity(defs);
   const best = Object.entries(aff).sort((a, b) => b[1] - a[1])[0];
   document.getElementById("bpSpec").textContent =
-    best && best[1] >= 2 ? ": driving like " + (ROAD_NAMES[best[0]] || best[0].toUpperCase()) : "";
+    best && best[1] >= 2 ? "driving like " + (ROAD_NAMES[best[0]] || best[0].toUpperCase()) : "";
   const rows = G.build.B.souvenirs.map((sv) =>
     `<div title="${(sv.def.rule || "").replace(/"/g, "&quot;")}">${sv.def.name}<i>${sv.def.on ? (sv.fires || 0) + "×" : "·"}</i></div>`
   ).concat(G.build.B.parts.map((p) => `<div class="part">${p.def.name}<i>part</i></div>`));
@@ -1797,7 +1865,7 @@ function frame(t) {
     }
     if (hb.t >= 1 && hb.biome.key !== G.biomeAnnounced) {
       G.biomeAnnounced = hb.biome.key;
-      G.hud.message(hb.biome.name.toUpperCase(), 4);
+      G.hud.message(hb.biome.name.toUpperCase(), 4, "border");
     }
     /* A special event gets the banner too — it is the other thing in the
      * game big enough to be worth naming on screen. It fires on ARRIVAL,
@@ -1806,7 +1874,7 @@ function frame(t) {
     const evHere = G.world.eventAt ? G.world.eventAt(G.car.s) : null;
     if (R.state === "driving" && evHere && evHere !== G.eventAnnounced) {
       G.eventAnnounced = evHere;
-      if (evHere.banner) { G.hud.message(evHere.banner, 4); G.cutLandmark = true; }
+      if (evHere.banner) { G.hud.message(evHere.banner, 4, "landmark"); G.cutLandmark = true; }
     }
     /* Regions are a smaller event than a country: the codriver mentions
      * the place, and that is all. No banner — a banner every kilometre

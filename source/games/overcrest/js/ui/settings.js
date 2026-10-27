@@ -178,7 +178,13 @@ export function makePauseUI(apply, onBinds) {
   document.getElementById("btnResumeGame").addEventListener("click", () => { hide(); onResume.forEach((f) => f()); });
   document.getElementById("btnQuit").addEventListener("click", () => { hide(); onQuit.forEach((f) => f()); });
 
-  function show() { el.classList.add("on"); }
-  function hide() { el.classList.remove("on"); listening = null; paintBinds(); }
+  /* `mode` is "settings" when opened from the title: same sheet, no quit,
+   * Escape closes it (the game is not paused — the attract drive runs on) */
+  function show(mode) { el.classList.toggle("settings", mode === "settings"); el.classList.add("on"); }
+  function hide() { el.classList.remove("on", "settings"); listening = null; paintBinds(); }
+  window.addEventListener("keydown", (e) => {
+    if (e.code !== "Escape" || !el.classList.contains("on") || !el.classList.contains("settings") || listening) return;
+    e.stopPropagation(); hide();
+  }, true);
   return { show, hide, settings, onResume: (f) => onResume.push(f), onQuit: (f) => onQuit.push(f), isOpen: () => el.classList.contains("on") };
 }

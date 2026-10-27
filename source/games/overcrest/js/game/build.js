@@ -41,6 +41,13 @@ export const DEFAULT_RUNMODS = Object.freeze({
   routeLen: 1, routeCrest: 1, routeJump: 1, routeLake: 1,
   /* the shelf: a Full Service always stocked; no common ever offered */
   serviceAlways: false, noCommons: false,
+  /* THE SLOTS (2026-10-27, the owner's two shelf decisions, built): the car
+   * carries this many souvenirs. Parts and services are free. At a full
+   * car, taking one means handing one back â€” the "what do I give up?" the
+   * roguelike law wanted. `slots` is the cap itself (souvenirs add to or
+   * subtract from it; never below SLOTS_MIN); `rerolls` is how many extra
+   * shelf rerolls the build grants on top of REROLLS_BASE per journey. */
+  slots: 8, rerolls: 0,
   /* THE THREE ENDS (run.js): saves beyond the earned ones, a reopened
    * earning schedule (every N stops past the last milestone), and how long
    * and how dear a rescue is */
@@ -51,7 +58,12 @@ export const DEFAULT_RUNMODS = Object.freeze({
 export const WORLD_MODS = ["pickupDensity", "pickupCanister", "pickupWrench", "pickupGrit", "pickupPennant", "routeLen", "routeCrest", "routeJump", "routeLake"];
 
 /* runMods that are not plain multipliers (flags, caps, counts) */
-const NON_MULT = new Set(["autoBoost", "hitCap", "extraRoutes", "extraCards", "luckBonus", "serviceAlways", "noCommons", "extraSaves", "saveEvery"]);
+const NON_MULT = new Set(["autoBoost", "hitCap", "extraRoutes", "extraCards", "luckBonus", "serviceAlways", "noCommons", "extraSaves", "saveEvery", "slots", "rerolls"]);
+/* the slots: the stock car's eight, the floor no souvenir can dig under,
+ * and the rerolls every journey starts with (the count rides the save, so
+ * a reload cannot mint a fresh shelf) */
+export const SLOTS_MIN = 2;
+export const REROLLS_BASE = 2;
 /* mods that ADD rather than multiply */
 const ADDITIVE = new Set(["slideCeiling", "airSteer", "landWheels"]);
 
@@ -136,7 +148,7 @@ export function makeBuild(bus, run, car, world) {
         } else if (k in rm) {
           if (typeof rm[k] === "boolean") rm[k] = rm[k] || !!v;
           else if (k === "hitCap") rm[k] = Math.min(rm[k], v);
-          else if (k === "extraRoutes" || k === "extraCards" || k === "luckBonus" || k === "extraSaves") rm[k] += v;
+          else if (k === "extraRoutes" || k === "extraCards" || k === "luckBonus" || k === "extraSaves" || k === "slots" || k === "rerolls") rm[k] += v;
           else if (k === "saveEvery") rm[k] = rm[k] > 0 ? Math.min(rm[k], v) : v;
           else rm[k] *= v;
         }
@@ -146,6 +158,8 @@ export function makeBuild(bus, run, car, world) {
     for (const sv of B.souvenirs) apply(sv.def, sv.state, sv.def.amp ? 1 : amp);
     if (R.gritT > 0) m.grip *= 1.15;                 // traction compound (pickup)
     for (const k in CLAMP) m[k] = Math.max(CLAMP[k][0], Math.min(CLAMP[k][1], m[k]));
+    rm.slots = Math.max(SLOTS_MIN, Math.round(rm.slots));
+    rm.rerolls = Math.max(0, Math.round(rm.rerolls));
     B.mods = m;
     B.runMods = rm;
     /* the deck, handed to the world: every pickup placed from here on reads
@@ -208,6 +222,21 @@ export function makeBuild(bus, run, car, world) {
     }
     fold();
   }
+  /* HAND ONE BACK: a souvenir leaves the car for the rest of the journey.
+   * Nothing it did in its time is undone (a save it banked stays banked);
+   * from here on it simply is not there. The build hears about it, so a
+   * souvenir can grow on the trade (the Hermit's Shell). Parts never leave. */
+  function remove(id) {
+    const at = B.souvenirs.findIndex((s) => s.def.id === id);
+    if (at < 0) return false;
+    const [gone] = B.souvenirs.splice(at, 1);
+    fold();
+    emit("handBack", { id: gone.def.id, rarity: gone.def.rarity, tags: gone.def.tags || [] });
+    fold();
+    return true;
+  }
+  /* how many souvenirs the car can hold, and holds */
+  function slots() { return { cap: B.runMods.slots, used: B.souvenirs.length }; }
   function has(id) { return B.souvenirs.some((s) => s.def.id === id) || B.parts.some((p) => p.def.id === id); }
   function ids() { return B.souvenirs.map((s) => s.def.id).concat(B.parts.map((p) => p.def.id)); }
 
@@ -343,7 +372,7 @@ export function makeBuild(bus, run, car, world) {
     return null;
   }
 
-  return { B, ctx, add, has, ids, tick, emit, fold, incident, get mods() { return B.mods; }, get runMods() { return B.runMods; } };
+  return { B, ctx, add, remove, slots, has, ids, tick, emit, fold, incident, get mods() { return B.mods; }, get runMods() { return B.runMods; } };
 }
 
 /* ------------------------------------------------------------- offers */
