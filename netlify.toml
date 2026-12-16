@@ -27,6 +27,17 @@ from = "/publications.html"
 to = "/research.html"
 status = 301
 
+# Netlify's pretty URLs served these without the extension too
+[[redirects]]
+from = "/proofs"
+to = "/research"
+status = 301
+
+[[redirects]]
+from = "/publications"
+to = "/research"
+status = 301
+
 [[headers]]
 for = "/*" # This defines which paths this specific [[headers]] block will cover.
 
