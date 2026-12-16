@@ -111,6 +111,19 @@
 
   .project-links {
     margin-top: 12px;
+    // Not a link yet: a dashed outline marks where one is coming
+    .link-soon {
+      border: 1px dashed rgba($light, 0.3);
+      color: #8b96a8;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      line-height: 30px;
+      margin: 0 6px 6px 0;
+      padding: 0 16px;
+      text-transform: uppercase;
+    }
     a {
       border: 1px solid rgba($light, 0.25);
       color: $light;

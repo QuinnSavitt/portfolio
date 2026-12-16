@@ -37,8 +37,8 @@
         },
         {
             id: "overcrest",
-            title: "Overcrest",
-            tagline: "An endless rally roguelike. A road that never ends, a codriver you learn to trust, waystations where the car becomes something stranger. One more waystation.",
+            title: "Overcrest Demo",
+            tagline: "An endless rally roguelike. A road that never ends, a codriver you learn to trust, waystations where the car becomes something stranger. The full version is coming soon to Steam.",
             icon: "tf-compass",
             url: "games/overcrest/index.html",
             daily: false,
