@@ -12,7 +12,7 @@
           <div class="col-xs-12 col-md-offset-1 col-md-10 col-lg-offset-2 col-lg-8">
             <div class="page-title text-center">
               <h2>My <span class="primary">publications</span><span class="title-bg">Papers</span></h2>
-              <p>Three preprints settling open divisibility conjectures that Peter Bala posed on the OEIS. Each comes with its LaTeX source, and the key steps are formalized in Lean&nbsp;4.</p>
+              <p>Three preprints proving divisibility conjectures that Peter Bala posed on the OEIS, completed in November 2026. Each comes with its LaTeX source and verification scripts, and two are partly formalized in Lean&nbsp;4.</p>
             </div>
           </div>
         </div> <!-- /.row -->
@@ -27,7 +27,7 @@
                 <span>Quinn Savitt</span>
               </div>
               <h3><a href="proofs/bala/a357559.pdf" target="_blank">Divisibility of moments of the Ap&eacute;ry numbers: on conjectures of Bala (OEIS A357559)</a></h3>
-              <p class="pub-desc">The moments of the Ap&eacute;ry numbers, S<sub>m</sub>(n) = &sum;<sub>k</sub> (&minus;1)<sup>n+k</sup> k<sup>m</sup> C(n,k) C(n+k,k)<sup>2</sup>, are divisible by surprisingly large polynomials in n. This paper proves Bala's conjectures 1 and 4 in full, conjecture 2 for m = 4, 6, 8, 10 and conjecture 3 for m = 5, 7, 9, 11, each in a sharper form that holds for every M, such as M<sup>3</sup>(M+1)<sup>3</sup> | 24&thinsp;S<sub>4</sub>(M). The proofs pair a contiguity relation certified by Gosper's algorithm with Ap&eacute;ry's recurrence and Lucas congruences. Conjectures 2 and 3 for general m remain open.</p>
+              <p class="pub-desc">The moments of the Ap&eacute;ry numbers, S<sub>m</sub>(n) = &sum;<sub>k</sub> (&minus;1)<sup>n+k</sup> k<sup>m</sup> C(n,k) C(n+k,k)<sup>2</sup>, are divisible by surprisingly large polynomials in n. This paper proves Bala's conjectures 1 and 4 in full, conjecture 2 for m = 4, 6, 8, 10 and conjecture 3 for m = 5, 7, 9, 11, each in a sharper form that holds for every M, such as M<sup>3</sup>(M+1)<sup>3</sup> | 24&thinsp;S<sub>4</sub>(M). The proofs pair a contiguity relation certified by Gosper's algorithm with Ap&eacute;ry's recurrence and Lucas congruences. This paper does not settle conjectures 2 and 3 for general m; a later preprint by Z.&nbsp;He announces a proof of them.</p>
               <ul class="pub-points">
                 <li>Cases m &le; 8 fully formalized in Lean&nbsp;4 with Mathlib, with no <code>sorry</code></li>
                 <li>Cases m = 9, 10, 11 by a computer-certified case analysis, re-checked by a separately written verifier</li>
@@ -56,7 +56,7 @@
               <h3><a href="proofs/bala/a357560.pdf" target="_blank">Negative moments of the Ap&eacute;ry numbers modulo p<sup>4</sup>: proof of conjectures of Bala (OEIS A357560, A357561)</a></h3>
               <p class="pub-desc">Bala conjectured that the negative moments S<sub>&minus;m</sub>(p&minus;1) vanish modulo p<sup>4</sup> for odd m and modulo p<sup>3</sup> for even m, along with two further conjectures about their numerators. This paper proves all of them, and goes further for even m by finding the exact residue: S<sub>&minus;m</sub>(p&minus;1) &equiv; (2m+5)/(m+3) &middot; p<sup>3</sup> B<sub>p&minus;3&minus;m</sub> (mod p<sup>4</sup>). So p<sup>4</sup> divides it exactly when p divides (2m+5)B<sub>p&minus;3&minus;m</sub>. The proof expands each term p-adically in harmonic sums.</p>
               <ul class="pub-points">
-                <li>Settles every conjecture on both OEIS entries</li>
+                <li>Proves every conjecture on both OEIS entries</li>
                 <li>The exact residue, in terms of Bernoulli numbers, was also checked numerically for every m &le; 20 and prime p &lt; 500</li>
               </ul>
               <div class="project-tags">
@@ -98,7 +98,8 @@
             </article>
 
             <div class="pub-note">
-              <p>The papers, the Lean&nbsp;4 project and every verification script are in one repository: <a href="https://github.com/QuinnSavitt/bala-oeis-conjectures" target="_blank">QuinnSavitt/bala-oeis-conjectures</a>. Its README says exactly what is formally verified and what is computer-certified, how to reproduce each check, which related results came first, and how AI tools were used in the work.</p>
+              <p>The papers, the Lean&nbsp;4 project and every verification script are in one repository: <a href="https://github.com/QuinnSavitt/bala-oeis-conjectures" target="_blank">QuinnSavitt/bala-oeis-conjectures</a>, archived on Zenodo as <a href="https://doi.org/10.5281/zenodo.25309164" target="_blank">doi:10.5281/zenodo.25309164</a>. Its README says exactly what is formally verified and what is computer-certified, how to reproduce each check, and how AI tools were used in the work.</p>
+              <p>The papers were completed on 3 November 2026 in a private repository, which became public on 28 November 2026. Other proofs of several of these conjectures appeared around the same time, some of them before the repository was public. Each paper ends with a note listing them, and the README gives the full timeline.</p>
               <p>The papers are licensed CC BY&nbsp;4.0. Shorter proofs about OEIS sequences are on the <a href="proofs.html">Proofs</a> page.</p>
             </div>
 
