@@ -16,6 +16,17 @@ from = "/games/rally/*"
 to = "/games/gravl/:splat"
 status = 301
 
+# Proofs and Publications merged into Research (2026-12)
+[[redirects]]
+from = "/proofs.html"
+to = "/research.html"
+status = 301
+
+[[redirects]]
+from = "/publications.html"
+to = "/research.html"
+status = 301
+
 [[headers]]
 for = "/*" # This defines which paths this specific [[headers]] block will cover.
 

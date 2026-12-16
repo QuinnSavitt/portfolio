@@ -138,3 +138,68 @@
     color: $primary-color;
   }
 }
+
+// Research page: section headings over the papers and the short proofs
+.research-head {
+  margin: 10px 0 8px;
+  text-align: left;
+}
+
+.research-intro {
+  color: $text-color;
+  font-size: 14px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+// Shorter proofs: one compact row each, in the papers' card colours
+.proof-list {
+  font-family: $open-sans;
+  list-style: none;
+  margin: 0 0 30px;
+  padding: 0;
+  li {
+    margin-bottom: 8px;
+  }
+  a {
+    align-items: center;
+    background-color: $light-dark;
+    border-left: 3px solid #293342;
+    color: $light;
+    display: flex;
+    gap: 18px;
+    padding: 14px 22px;
+    @include transition(border-color 0.2s ease 0s);
+    &:hover,
+    &:focus {
+      border-left-color: $primary-color;
+      .proof-go {
+        background-color: $primary-color;
+        border-color: $primary-color;
+      }
+    }
+  }
+  .proof-id {
+    color: $primary-color;
+    flex: 0 0 74px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .proof-title {
+    color: #bcc3cf;
+    flex: 1 1 auto;
+    font-size: 14px;
+  }
+  .proof-go {
+    border: 1px solid rgba($light, 0.25);
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    line-height: 28px;
+    padding: 0 14px;
+    text-transform: uppercase;
+  }
+}
