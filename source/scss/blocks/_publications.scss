@@ -1,0 +1,140 @@
+/*------------------------------------------------
+    Publications Page
+-------------------------------------------------*/
+.page-pubs {
+  .page-title {
+    margin-bottom: 40px;
+  }
+}
+
+// One paper: a dark card in the same family as the project cards, laid out
+// as a reading row rather than a tile, since the text is the point.
+.pub-item {
+  background-color: $light-dark;
+  border-left: 3px solid $primary-color;
+  font-family: $open-sans;
+  margin-bottom: 30px;
+  padding: 26px 30px 24px;
+  text-align: left;
+  @media only screen and (max-width: 767px) {
+    padding: 20px 18px 18px;
+  }
+
+  .pub-meta {
+    color: #8b96a8;
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    span + span::before {
+      content: "\00b7";
+      margin: 0 8px;
+    }
+    .pub-status {
+      color: $primary-color;
+      font-weight: 700;
+    }
+  }
+
+  h3 {
+    color: $light;
+    font-family: $font-stack;
+    font-size: 19px;
+    line-height: 1.45;
+    margin: 0 0 14px;
+    overflow-wrap: break-word;
+    a {
+      color: inherit;
+      &:hover,
+      &:focus {
+        color: $primary-color;
+      }
+    }
+  }
+
+  .pub-desc {
+    color: #bcc3cf;
+    font-size: 14px;
+    line-height: 24px;
+    margin-bottom: 12px;
+  }
+
+  // Keep sub/superscripts from pushing the line spacing apart
+  sub,
+  sup {
+    font-size: 70%;
+    line-height: 0;
+  }
+
+  .pub-points {
+    color: #aab3c2;
+    font-size: 13px;
+    line-height: 22px;
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    li {
+      padding-left: 18px;
+      position: relative;
+      &::before {
+        background-color: $primary-color;
+        content: "";
+        height: 6px;
+        left: 2px;
+        position: absolute;
+        top: 8px;
+        width: 6px;
+      }
+    }
+    code {
+      background-color: #293342;
+      color: #cfd6e4;
+      font-size: 12px;
+      padding: 1px 5px;
+    }
+  }
+
+  .project-links {
+    margin-top: 12px;
+    a {
+      border: 1px solid rgba($light, 0.25);
+      color: $light;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      line-height: 30px;
+      margin: 0 6px 6px 0;
+      padding: 0 16px;
+      text-transform: uppercase;
+      &:hover,
+      &:focus {
+        background-color: $primary-color;
+        border-color: $primary-color;
+        color: $light;
+      }
+      &.primary {
+        background-color: $primary-color;
+        border-color: $primary-color;
+        &:hover,
+        &:focus {
+          background-color: $light;
+          border-color: $light;
+          color: $light-dark;
+        }
+      }
+    }
+  }
+}
+
+.pub-note {
+  color: $text-color;
+  font-family: $open-sans;
+  font-size: 13px;
+  line-height: 22px;
+  margin: 10px 0 20px;
+  text-align: center;
+  a {
+    color: $primary-color;
+  }
+}

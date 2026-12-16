@@ -57,4 +57,10 @@ $light-dark: #1e2530;
 	.btn-border {
 		border-color: #1e2530;
 	}
+
+	// The resume's "more" links are dark-on-light by default and vanish here
+	.resume-more a {
+		border-color: rgba(#fff, 0.25);
+		color: #fff;
+	}
 }

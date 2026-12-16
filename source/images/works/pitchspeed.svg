@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#1e2530"/>
+  <g fill="none" stroke="#3a4658" stroke-width="6" stroke-dasharray="14 18">
+    <path d="M90 560 Q 400 380 710 470"/>
+  </g>
+  <circle cx="560" cy="452" r="30" fill="#f5f0e6"/>
+  <path d="M542 432 q 18 20 0 40 M578 432 q -18 20 0 40" fill="none" stroke="#fa6862" stroke-width="4"/>
+  <g font-family="Consolas, Menlo, monospace" font-weight="700" text-anchor="middle">
+    <text x="400" y="300" font-size="190" fill="#f5f0e6">87</text>
+    <text x="400" y="360" font-size="48" fill="#fa6862" letter-spacing="10">MPH</text>
+  </g>
+</svg>

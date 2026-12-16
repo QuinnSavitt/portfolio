@@ -203,6 +203,7 @@ $wipe-total: $wipe-duration + ($wipe-stagger * 4);
 @import "blocks/games";
 @import "blocks/projects";
 @import "blocks/resume";
+@import "blocks/publications";
 
 // about
 .progress {
