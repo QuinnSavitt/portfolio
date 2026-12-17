@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#1e2530"/>
+  <g font-family="Consolas, Menlo, monospace" font-weight="700">
+    <rect x="130" y="150" width="540" height="64" fill="#fa6862"/>
+    <text x="160" y="194" font-size="34" fill="#1e2530">LAP 412 &#183; GTP</text>
+    <text x="640" y="194" font-size="34" fill="#1e2530" text-anchor="end">GAP</text>
+    <g font-size="34">
+      <rect x="130" y="230" width="540" height="64" fill="#283242"/>
+      <text x="160" y="274" fill="#f5f0e6">1  #7</text><text x="640" y="274" fill="#8b96a8" text-anchor="end">LEADER</text>
+      <rect x="130" y="304" width="540" height="64" fill="#283242"/>
+      <text x="160" y="348" fill="#f5f0e6">2  #31</text><text x="640" y="348" fill="#b48cf0" text-anchor="end">+0.412</text>
+      <rect x="130" y="378" width="540" height="64" fill="#283242"/>
+      <text x="160" y="422" fill="#f5f0e6">3  #10</text><text x="640" y="422" fill="#6fd08c" text-anchor="end">+1.907</text>
+      <rect x="130" y="452" width="540" height="64" fill="#283242"/>
+      <text x="160" y="496" fill="#f5f0e6">4  #93</text><text x="640" y="496" fill="#f5f0e6" text-anchor="end">+4.050</text>
+      <rect x="130" y="526" width="540" height="64" fill="#283242"/>
+      <text x="160" y="570" fill="#f5f0e6">5  #6</text><text x="640" y="570" fill="#f0c74a" text-anchor="end">PIT</text>
+    </g>
+  </g>
+  <path d="M170 650 C 260 610, 330 700, 420 660 S 600 620, 630 660" fill="none" stroke="#8b96a8" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="420" cy="660" r="14" fill="#fa6862"/>
+</svg>
