@@ -175,6 +175,20 @@
   }
 }
 
+// Screenshots fill the tile, on any card (logos and drawings are contained).
+.project-item .project-thumb.shot img {
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  object-fit: cover;
+  width: 100%;
+}
+
+// App screenshots read from their top-left corner, where the UI starts
+.project-item .project-thumb.shot.ui img {
+  object-position: top left;
+}
+
 // Spotlight: the two headline projects lead the grid with a little more
 // weight - a screenshot that fills the tile, a coral accent and a tag -
 // while staying the same size as their neighbours.
@@ -182,20 +196,6 @@
   border-top: 3px solid $primary-color;
   box-shadow: 0 0 0 1px rgba($primary-color, 0.45), 0 14px 34px rgba(12, 15, 21, 0.28);
 
-  // Screenshots fill the tile (the other thumbnails are logos, contained).
-  .project-thumb.shot {
-    height: 200px;
-    img {
-      height: 100%;
-      max-height: none;
-      max-width: none;
-      object-fit: cover;
-      width: 100%;
-    }
-    @media only screen and (max-width: 767px) {
-      height: 180px;
-    }
-  }
 
   .spot-tag {
     background-color: $primary-color;

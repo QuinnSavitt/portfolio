@@ -1,0 +1,161 @@
+/*------------------------------------------------
+    Write-up pages (how a project works)
+-------------------------------------------------*/
+.page-writeup {
+  .page-title {
+    margin-bottom: 30px;
+  }
+}
+
+// A reading column: long-form text in the site's serif, code in the card dark
+.wu-article {
+  font-family: $open-sans;
+  margin: 0 auto 60px;
+  max-width: 760px;
+  text-align: left;
+
+  p,
+  li {
+    color: #6b7686;
+    font-size: 15.5px;
+    line-height: 1.75;
+  }
+  p {
+    margin: 0 0 16px;
+  }
+  ul {
+    margin: 0 0 18px;
+    padding-left: 22px;
+  }
+  li {
+    margin-bottom: 10px;
+  }
+  strong {
+    color: $title-color;
+  }
+  em {
+    font-style: italic;
+  }
+  a {
+    color: $primary-color;
+  }
+  sub,
+  sup {
+    font-size: 70%;
+    line-height: 0;
+  }
+
+  .wu-lede {
+    color: $title-color;
+    font-family: $font-stack;
+    font-size: 19px;
+    line-height: 1.65;
+    margin-bottom: 34px;
+  }
+
+  h3 {
+    border-top: 1px solid rgba($light-dark, 0.12);
+    color: $title-color;
+    font-size: 21px;
+    font-weight: 700;
+    margin: 38px 0 14px;
+    padding-top: 30px;
+  }
+  .wu-section:first-of-type h3 {
+    border-top: 0;
+    margin-top: 10px;
+    padding-top: 0;
+  }
+
+  code {
+    background-color: rgba($light-dark, 0.07);
+    border-radius: 2px;
+    color: #c0392b;
+    font-family: Consolas, Menlo, monospace;
+    font-size: 13.5px;
+    padding: 1px 5px;
+  }
+  pre {
+    background-color: $light-dark;
+    border: 0;
+    border-left: 3px solid $primary-color;
+    border-radius: 0;
+    margin: 6px 0 22px;
+    overflow-x: auto;
+    padding: 16px 20px;
+    code {
+      background: none;
+      color: #d7dde8;
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 0;
+      white-space: pre;
+    }
+  }
+}
+
+// Back link and the project's own buttons, top and bottom of the article
+.wu-links {
+  margin: 0 0 30px;
+  a {
+    border: 1px solid rgba($light-dark, 0.25);
+    color: $title-color;
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    line-height: 30px;
+    margin: 0 6px 6px 0;
+    padding: 0 16px;
+    text-transform: uppercase;
+    &:hover,
+    &:focus {
+      background-color: $primary-color;
+      border-color: $primary-color;
+      color: $light;
+    }
+    &.primary {
+      background-color: $primary-color;
+      border-color: $primary-color;
+      color: $light;
+    }
+  }
+  &.wu-foot {
+    border-top: 1px solid rgba($light-dark, 0.12);
+    margin-top: 40px;
+    padding-top: 28px;
+  }
+}
+
+.dark {
+  .wu-article {
+    p,
+    li {
+      color: #aab3c2;
+    }
+    strong,
+    .wu-lede,
+    h3 {
+      color: #fff;
+    }
+    h3,
+    .wu-links.wu-foot {
+      border-color: #1e2530;
+    }
+    code {
+      background-color: #1e2530;
+      color: #ffb4a8;
+    }
+    pre code {
+      background: none;
+      color: #d7dde8;
+    }
+  }
+  .wu-links a {
+    border-color: rgba(#fff, 0.25);
+    color: #fff;
+    &.primary {
+      border-color: $primary-color;
+    }
+  }
+}

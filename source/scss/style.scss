@@ -204,6 +204,7 @@ $wipe-total: $wipe-duration + ($wipe-stagger * 4);
 @import "blocks/projects";
 @import "blocks/resume";
 @import "blocks/publications";
+@import "blocks/writeup";
 
 // about
 .progress {

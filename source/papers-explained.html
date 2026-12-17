@@ -1,0 +1,69 @@
+@@include('header.htm', {"title": "How the papers work — Quinn Savitt", "description": "The ideas behind three papers proving Peter Bala's OEIS divisibility conjectures, and how each result was checked: Lean 4 proofs, independent verifiers and adversarial review."})
+
+<main class="site-wrapper">
+  <div class="pt-table">
+    <div class="pt-tablecell page-writeup relative">
+      <a href="research.html" class="page-close" aria-label="Back to Research"><i class="tf-ion-close"></i></a>
+
+      <div class="container">
+        <div class="row">
+          <div class="col-xs-12 col-md-offset-1 col-md-10 col-lg-offset-2 col-lg-8">
+            <div class="page-title text-center">
+              <h2>How the <span class="primary">papers</span> work<span class="title-bg">Proofs</span></h2>
+              <p>Bala's conjectures &middot; three papers</p>
+            </div>
+
+            <article class="wu-article">
+              <div class="wu-links"><a href="research.html">&larr; Research</a><a href="research.html" class="primary">Read the papers</a><a href="https://github.com/QuinnSavitt/bala-oeis-conjectures" target="_blank">GitHub</a></div>
+<p class="wu-lede">The three papers prove divisibility conjectures that Peter Bala posed on the OEIS: statements that certain binomial sums are divisible by p<sup>3</sup> or p<sup>4</sup>, or by large polynomials in n. This page explains the idea behind each proof and, just as important, how each result was checked.</p>
+
+<section class="wu-section">
+<h3>Why these are hard</h3>
+<p>Each conjecture says a sum is divisible by a high power of a prime, while the individual terms of the sum are not. The divisibility comes from cancellation between terms, so no term-by-term argument can see it. Every proof below works the same way at heart: rewrite the sum into a different form where the divisibility <em>is</em> visible term by term, or where it follows from a known congruence.</p>
+<p>The numbers are easy to test and hard to prove. Checking p<sup>3</sup> | b(n) for every prime below a few hundred takes a laptop seconds; showing it for every prime needs an identity.</p>
+</section>
+
+<section class="wu-section">
+<h3>A374605 and A374606: one transformation, then counting carries</h3>
+<p>Both sums turn out to be balanced, terminating <sub>4</sub>F<sub>3</sub>(1) hypergeometric series. Whipple's classical transformation rewrites such a series as a different <sub>4</sub>F<sub>3</sub> sum, and after one application every term of the new sum lies in p<sup>3</sup>&#8484;<sub>(p)</sub>.</p>
+<p>The last step is Kummer's theorem: the power of p dividing a binomial coefficient equals the number of carries when its two parts are added in base p. Counting carries term by term shows each term carries at least three factors of p across the whole range from about 2p/3 to p&minus;1. The same analysis shows that a(p&minus;1) is divisible by exactly p<sup>3</sup>, no more.</p>
+<p>The carry count, and the transformed identity for n &le; 6, are formalized in Lean&nbsp;4. Whipple's transformation itself, a classical result, is the one input that is not.</p>
+</section>
+
+<section class="wu-section">
+<h3>A357560 and A357561: expanding around n = p&minus;1</h3>
+<p>These conjectures are about the negative moments S<sub>&minus;m</sub>(p&minus;1) modulo p<sup>4</sup>. At n = p&minus;1 the binomial coefficients in each term can be expanded p-adically, and the expansion is a polynomial in p whose coefficients are harmonic sums, sums of 1/k<sup>j</sup> over k below p. Classical congruences reduce those harmonic sums to Bernoulli numbers.</p>
+<p>Collecting terms proves the odd-m case outright and gives an exact formula for even m: S<sub>&minus;m</sub>(p&minus;1) &equiv; (2m+5)/(m+3) &middot; p<sup>3</sup> B<sub>p&minus;3&minus;m</sub> (mod p<sup>4</sup>). That proves Bala's conjectures and says precisely when the stronger p<sup>4</sup> divisibility holds. The method is the one used in 2026 work on the sister family A357513; what is new here is its application to these conjectures and the exact residue.</p>
+</section>
+
+<section class="wu-section">
+<h3>A357559: a contiguity relation, certified by computer</h3>
+<p>The moments S<sub>m</sub>(n) are divisible by large polynomials in n, such as M<sup>3</sup>(M+1)<sup>3</sup> | 24&thinsp;S<sub>4</sub>(M). The approach is to express each moment through the Ap&eacute;ry numbers themselves, D<sub>m</sub>&thinsp;S<sub>m</sub> = P<sub>m</sub>&thinsp;A<sub>M</sub> + Q<sub>m</sub>&thinsp;A<sub>M&minus;1</sub>, with polynomials found and certified by Gosper's algorithm. From there, Ap&eacute;ry's recurrence and Lucas congruences control the divisibility of A<sub>M</sub> and A<sub>M&minus;1</sub>.</p>
+<p>Each value of m needs its own relation and its own case analysis, which is why the paper proves the conjectures for specific m (4, 6, 8, 10 and 5, 7, 9, 11) plus conjectures 1 and 4 in full, and leaves the general case alone. The paper also proves a reflection formula that explains why the arguments have the shape they do.</p>
+</section>
+
+<section class="wu-section">
+<h3>How the results were checked</h3>
+<p>Every result is checked by something other than the process that produced it.</p>
+<ul>
+<li><strong>Lean&nbsp;4 with Mathlib.</strong> The cases m &le; 8 of A357559 and the carry-count steps above are formal proofs. The library contains no <code>sorry</code>, and a script prints the axioms behind every headline theorem; each uses only Lean's three standard axioms. The m = 8 file alone takes 45 to 80 minutes to check.</li>
+<li><strong>A second, independent program.</strong> The cases m = 9, 10, 11 rest on a computer-certified finite case analysis. A separately written verifier re-checks the Gosper certificates symbolically, re-derives the chain identities by a different method, and re-proves every residue-class bound in the certificate files with its own code.</li>
+<li><strong>Adversarial review.</strong> Before release, separate reviewers whose job was to break each paper re-derived the proofs and tested every identity, congruence and valuation numerically: all primes below 400 for A374605/6 (about a million terms), every m &le; 20 and prime below 500 for A357560/1, and the A357559 bounds up to M = 1500.</li>
+</ul>
+</section>
+
+<section class="wu-section">
+<h3>How the work was done</h3>
+<p>I chose the problems, directed the work, and reviewed and verified the results. An AI system, Anthropic's Claude, served as a research assistant: it explored proof strategies, ran the computer experiments, helped draft the papers, and wrote much of the Lean and Python code. That is exactly why the checking above matters: each result is verified independently of how it was found. I take full responsibility for the correctness of everything in the papers.</p>
+<p>The papers were completed on 3 November 2026 and made public on 28 November 2026. Other proofs of several of these conjectures appeared around the same time; each paper ends with a note listing them, and the repository's README gives the full timeline.</p>
+</section>
+              <div class="wu-links wu-foot"><a href="research.html">&larr; Research</a><a href="research.html" class="primary">Read the papers</a><a href="https://github.com/QuinnSavitt/bala-oeis-conjectures" target="_blank">GitHub</a></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+@@include('footer.htm')

@@ -1,0 +1,92 @@
+@@include('header.htm', {"title": "How Archipelago works — Quinn Savitt", "description": "The language design behind Archipelago, a visual programming language built as a hex-grid civilization: time as distance, tagged-token dataflow as trains, functions as islands, exact rewind, and 165 checked puzzles."})
+
+<main class="site-wrapper">
+  <div class="pt-table">
+    <div class="pt-tablecell page-writeup relative">
+      <a href="projects.html" class="page-close" aria-label="Back to Projects"><i class="tf-ion-close"></i></a>
+
+      <div class="container">
+        <div class="row">
+          <div class="col-xs-12 col-md-offset-1 col-md-10 col-lg-offset-2 col-lg-8">
+            <div class="page-title text-center">
+              <h2>How <span class="primary">Archipelago</span> works<span class="title-bg">Language</span></h2>
+              <p>Archipelago &middot; programming language, puzzle campaigns</p>
+            </div>
+
+            <article class="wu-article">
+              <div class="wu-links"><a href="projects.html">&larr; Projects</a><a href="games/archipelago/index.html" class="primary">Play</a></div>
+<p class="wu-lede">Archipelago is a visual programming language with no text editor: the source code is a hex-grid civilization, and pressing Play runs it. These notes cover the semantics underneath the map &mdash; how time works, how values and lists move, what a function is, how rewind stays exact, and how I check that all 165 campaign puzzles can be solved.</p>
+
+<section class="wu-section"><h3>Time is distance</h3>
+<p>Most visual dataflow tools draw a graph and keep the evaluation order hidden. Once there are loops and joins, the user can no longer predict which value arrives first. I wanted the map itself to answer that, so geography has semantics: the program runs in discrete <em>turns</em>, a caravan moves one hex per turn, and a road five hexes long takes five turns.</p>
+<p>Each turn has three phases: <em>arrivals</em> (caravans whose trip ends now unload at their docks), <em>chores</em> (bell towers ring, stations send out their next carriage), and <em>work</em> (every structure that is ready consumes its inputs and sends out results). Everything a structure produces needs at least one turn to reach anyone else, so the order the engine visits structures within a turn can never change the result. When two deliveries race to the same dock, the closer one wins, and you can see why on the map. Same-turn ties go to the caravan that set out first.</p>
+<pre><code>// a road's length in turns: hexes along its path, at least 1
+len: Math.max(1, r.path.length - 1)
+
+spawn(rs, r, v, k, tags) {
+  if (v === 0) v = 0; // −0 → 0
+  this.retain(tags, 1);
+  const T = this.state.turn;
+  rs.carts.push({ v, k, tags, road: r.id, t0: T, t1: T + r.len, seq: ++this.state.seq });
+  // …
+}</code></pre>
+<p>Simulations need a step that begins only after the previous step has settled, however long its roads are. That is the <em>evening bell</em>: a Bell Tower that rings when its town is at rest, meaning no cargo moving, nothing queued, and no train half-unloaded. The compiler defines a &ldquo;town&rdquo; with a union-find over roads and signal channels, so two unrelated machines on the same map never hold each other up. Every bell is judged against the town as it stood before that turn&rsquo;s chores, so one bell ringing can&rsquo;t change whether another one rings. In effect it is a synchronization barrier.</p>
+</section>
+
+<section class="wu-section"><h3>Shipments, supply, and trains</h3>
+<p>Values are cargo, and cargo comes in two kinds. A <em>shipment</em> (a cart) is used up when a structure works on it: events, loop iterations, list elements, and function calls are all shipments. <em>Supply</em> (a herald with a banner) is posted at a dock and stays there until something replaces it: constants, sliders, and warehouse stock are supply. A structure that fired only because a supply changed sends out supply, so <code>slider + slider</code> recomputes like a spreadsheet cell. If it consumed a shipment, it sends out shipments. That is the event/behaviour split from reactive programming, expressed as logistics.</p>
+<p>A list travels as a train. A Station unloads it one carriage per turn, and each carriage is stamped with a tag <code>{ b, i, n }</code>: the train&rsquo;s id, the carriage&rsquo;s position, and the train&rsquo;s length. Tags ride through every structure that touches the carriage. A join pairs queued shipments only when their tags match, so item #3 is never combined with item #5, even when branches of a pipeline take different lengths of road. This is tagged-token dataflow, the model from the MIT dataflow machines, rebuilt as railway logistics. Tags nest, so trains of trains work too.</p>
+<p>The hard part is knowing when a train is finished, because a filter drops carriages and a train can be empty. The engine keeps an exact census in <code>state.live</code>: one count per train of every carriage that is still in transit, waiting at a dock, or promised by a station. When a Station starts, it announces the train to every collector downstream of it, including collectors across island boundaries. A Freight Yard finishes a train when that train&rsquo;s count reaches zero, then puts the carriages back in index order:</p>
+<pre><code>// collector() in src/lang/defs/rail.ts (types trimmed)
+tick: (ctx) =&gt; {
+  for (const b of Object.keys(ctx.state.trains)) {
+    if (ctx.batchLive(+b) &gt; 0) continue;
+    const tr = ctx.state.trains[b];
+    delete ctx.state.trains[b];
+    tr.items.sort((x, y) =&gt; x[0] - y[0]);
+    ctx.emit('out', finish(ctx, tr.items.map(x =&gt; x[1])), { kind: 'shipment', tags: tr.outer });
+    ctx.release(tr.outer, 1);
+  }
+}</code></pre>
+<p>Because of the census, filtering is just a Checkpoint whose <em>else</em> exit leads nowhere. A train whose carriages are all filtered out still completes, as an empty list or a count of 0.</p>
+</section>
+
+<section class="wu-section"><h3>Functions are islands</h3>
+<p>A <em>blueprint</em> is a separate map, usually an island. <em>In-harbors</em> on its coast are parameters and <em>out-harbors</em> are return values, so multiple return values come for free. An <em>isle</em> is one instance of a blueprint placed on another map. Cargo that reaches an isle&rsquo;s dock boards a ship and appears at the matching harbor inside on the same turn. Each instance is a separate, persistent civilization with its own warehouses, which means isles also work as objects. &ldquo;Extract function&rdquo; happens on the map itself: select a region and press <code>Ctrl+B</code>. Roads that cross the selection border become harbors, and an isle takes the region&rsquo;s place.</p>
+<p>Isles pipeline, so several calls can be inside one at once. To keep concurrent calls apart, the engine stamps each untagged shipment as it enters: the k-th shipment to reach each dock belongs to call k. Each out-harbor holds results and sends them out in call order. If a call sends nothing to a harbor, the harbor skips that call once its cargo is gone.</p>
+<pre><code>if (item.k === 0 &amp;&amp; item.tags.length === 0) {
+  // the k-th shipment at each dock belongs to call k
+  const calls = child.calls ??= { next: {}, ids: {} };
+  const k = calls.next[road.to.p] ?? 0;
+  calls.next[road.to.p] = k + 1;
+  const b = calls.ids[k] ??= ++this.state.nextBatch;
+  item.tags = [{ b, i: k, n: 1, c: 1 }];
+  this.retain(item.tags, 1);
+}</code></pre>
+<p>Call stamps reuse the train-tag machinery, with a <code>c</code> flag so collectors can tell a call from a train. Recursion works because the compiler detects blueprints that contain themselves and creates those instances lazily, the first time cargo arrives. A depth cap of 40 turns runaway recursion into a reported incident instead of a hang.</p>
+</section>
+
+<section class="wu-section"><h3>Deterministic, so rewind is cheap and exact</h3>
+<p>I wanted a timeline you can drag backwards, with caravans rolling in reverse and warehouses emptying. Recording every turn would be too expensive. Because the engine is deterministic, it doesn&rsquo;t need to: the <code>Timeline</code> stores occasional keyframes plus a log of the player&rsquo;s interactions (lever pulls, horn blasts). Seeking restores the nearest earlier keyframe and replays forward. Interacting while in the past throws away the old future and forks the timeline.</p>
+<p>The engine keeps all runtime state as plain data keyed by instance path, so a keyframe is a <code>JSON.stringify</code> of that state. Strings are cheap to store and invisible to the garbage collector. Two details keep the round trip exact. Every value put on a road has <code>&minus;0</code> normalized to <code>0</code>. And if any cargo ever holds &infin; or NaN, which JSON can&rsquo;t represent, the run switches to <code>structuredClone</code>. Randomness comes from a per-structure seed stored in that state, so the Oracle replays identically too.</p>
+<pre><code>snapshot(): Snapshot {
+  return this.state.nonFinite ? structuredClone(this.state) : JSON.stringify(this.state);
+}</code></pre>
+<p>Keyframe spacing adapts so that taking snapshots costs about 12% of simulation time. When history passes its memory budget, every other keyframe is dropped. <code>tests/timetravel.test.ts</code> runs each example 400 turns, seeks to scattered earlier turns, and checks with a deep-equality assertion that the rewound engine state is identical to a fresh straight-line run.</p>
+</section>
+
+<section class="wu-section"><h3>Checking 165 puzzles</h3>
+<p>There are four campaigns: The Settler&rsquo;s Road (42 levels, foundations), The Scholar&rsquo;s Tower (39, algorithms), The Logic Foundry (43, NAND up to an ALU, registers and RAM), and The Lantern Works (41, a pixel display). Each level is a <code>LevelSpec</code>: harbors, a brief, trials, a toolbox, and a reference solution written with the same construction API as the example programs. Toolboxes can limit operations as well as buildings, so early Foundry levels allow only a Council Hall restricted to <code>nand</code>. A solved level can become a read-only component in later ones, which is how the inverter you build from NAND ends up inside your adder.</p>
+<p>The verifier treats a level like a hardware testbench. It powers the island on and lets it settle, then for each trial step injects inputs at the in-harbors (as shipments, or as supply for level-like signals). It runs until the island has been quiet for 12 turns, then reads the out-harbors and the Lantern Board. Multi-step trials make the same harness work for counters, clocks, memory, and animation. The rules checker re-scans every realm the player built, so pasting in a structure from outside the toolbox doesn&rsquo;t get past it. Stars compare the player&rsquo;s structure count and slowest answer with the reference solution. Since time is distance, a compact layout is literally faster.</p>
+<p><code>tests/campaigns.test.ts</code> runs every level both ways: the empty island must fail, and the reference solution must pass with no rule violations and no overlapping structures. That accounts for 165 of the suite&rsquo;s 265 passing tests. The rest cover engine semantics, the output of every example program, exact rewind, and a performance guard.</p>
+</section>
+              <div class="wu-links wu-foot"><a href="projects.html">&larr; Projects</a><a href="games/archipelago/index.html" class="primary">Play</a></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+@@include('footer.htm')

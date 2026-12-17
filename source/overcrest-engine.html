@@ -1,0 +1,81 @@
+@@include('header.htm', {"title": "How Overcrest works — Quinn Savitt", "description": "How Overcrest's hand-built engine works: four-corner car physics tested by a robot driver, pace notes sized from the gearbox, a world defined relative to the road, deterministic streaming and a live-arranged soundtrack."})
+
+<main class="site-wrapper">
+  <div class="pt-table">
+    <div class="pt-tablecell page-writeup relative">
+      <a href="projects.html" class="page-close" aria-label="Back to Projects"><i class="tf-ion-close"></i></a>
+
+      <div class="container">
+        <div class="row">
+          <div class="col-xs-12 col-md-offset-1 col-md-10 col-lg-offset-2 col-lg-8">
+            <div class="page-title text-center">
+              <h2>How <span class="primary">Overcrest</span> works<span class="title-bg">Engine</span></h2>
+              <p>Overcrest Demo &middot; browser game, engine from scratch</p>
+            </div>
+
+            <article class="wu-article">
+              <div class="wu-links"><a href="projects.html">&larr; Projects</a><a href="games/overcrest/index.html" class="primary">Play the demo</a></div>
+<p class="wu-lede">Overcrest is an endless rally game that runs in the browser. Apart from a vendored three.js core that puts triangles on the screen, I wrote every system myself: the car physics, the road generator, the codriver, the terrain and the audio. This page walks through the parts I think are most interesting to an engineer.</p>
+
+<section class="wu-section">
+<h3>A four-corner physics engine with a robot test driver</h3>
+<p>Most arcade driving models glue the car to the road and fake the drama. I wanted slides, flicks and jumps to come out of the model on their own, so <code>sim/physics.js</code> treats the car as four contact patches. Each wheel gets its own vertical load (static weight plus longitudinal and lateral transfer, so inside wheels go light in a corner), works out the force its tyre can make, and the car's motion is the sum of what the four patches actually did. The suspension is a real degree of freedom too, so crests unload the car and jumps happen when the ground falls away faster than the springs can follow.</p>
+<p>The tyre law is a soft-knee saturation, <code>F = grip &middot; Fz &middot; tanh(&alpha;/bite) &middot; fade</code>. Each surface has its own <code>bite</code> (how sharply it takes slip angle) and <code>fade</code> (how much grip falls away past the peak), which is why tarmac feels pointy and gravel or snow will hold a long angle. Each wheel then spends its force through a friction disc with lateral priority: steering can claim nearly the whole disc, and braking or drive gets what is left, which makes trail-braking keep the car steerable without any special case.</p>
+<pre><code>function latForce(alpha, fz, p) {
+  const knee = Math.tanh(alpha / p.bite);
+  const excess = Math.abs(alpha) - 2 * p.bite;
+  const fade = excess &gt; 0 ? 1 / (1 + p.fade * excess * excess) : 1;
+  return -p.grip * fz * knee * fade;
+}</code></pre>
+<p>The sim runs at a fixed 120&nbsp;Hz with no <code>Math.random</code> and no wall clock, so a scripted bot driver (<code>botInput</code>: pursuit steering plus pedals from the road's speed profile) can regression-test the handling headless in Node. The ladder test builds synthetic worlds with closed-form geometry, one circle per pace-note grade and an infinite straight, and fails the build if the car cannot hold each circle at its promised speed. On the current build it reports 0&ndash;100&nbsp;km/h in 3.5&nbsp;s, a 207&nbsp;km/h top speed, and a handbrake flick at 70&nbsp;km/h that peaks at 40&deg; of slide and is caught in about 1.1&nbsp;s.</p>
+</section>
+
+<section class="wu-section">
+<h3>Pace notes sized from the gearbox</h3>
+<p>In rally, the codriver's &ldquo;three right&rdquo; is a promise about how fast a corner can be taken. In a procedural game that promise is easy to break: a corner that is generous on tarmac can be a wall on snow. I fixed this by making the number mean something physical. A corner's grade is the gear the car takes it in, and the generator works backwards from that gear to the radius.</p>
+<p><code>gradeTarget</code> takes the car's redline, wheel radius and gear ratio and returns the speed near the top of that gear's band (0.78 of the speed at the limiter). <code>radiusFor</code> then sizes the corner so that speed is sustainable on the surface it sits on: <code>R = v&sup2; &middot; margin / (0.88 &middot; grip &middot; g)</code>. A grade-3 corner is about 100&nbsp;km/h everywhere, but its radius is roughly 60&nbsp;m on tarmac, 75&nbsp;m on gravel and 135&nbsp;m on snow. The radius changes; the meaning does not.</p>
+<pre><code>export function gradeTarget(grade) {
+  if (grade === "hp") return 8.5;
+  if (grade === "flat") return VCAP;
+  const ratio = KESTREL.gears[grade - 1] * KESTREL.finalDrive;
+  return (WHEEL_RPS / ratio) * 0.78;
+}</code></pre>
+<p>The same numbers drive the voice. The codriver speaks a note when the car is one braking distance plus a reaction margin away from it: <code>callAt = (v&sup2; &minus; v<sub>n</sub>&sup2;) / (2 &middot; decel) + v &middot; reaction + 14</code>, where the reaction time is a player setting (2.4, 1.7 or 1.15&nbsp;s). Linked notes are chained into one breath, up to three, so you hear &ldquo;over crest into three left&rdquo; instead of two separate calls.</p>
+</section>
+
+<section class="wu-section">
+<h3>A world defined relative to the road</h3>
+<p>There is no heightmap. The road is generated first, and the landscape is defined as an offset from it, so every point beside the road answers the question &ldquo;how far above or below the deck does the land want to be here?&rdquo; One function, <code>groundHeight</code>, answers it for physics, prop placement and the terrain meshes alike, which means the car, the trees and the rendered ground can never disagree about where the ground is.</p>
+<p>The core of it is one line in <code>landscapeY</code>: <code>terrY = roadY + detail &middot; reach + hills &middot; reachFar</code>. Two value-noise fields are faded in with distance from the road edge, fine detail over 16&nbsp;m and large hills over 44&nbsp;m, so the road always sits cleanly in the land around it.</p>
+<p>That framing made tunnels and bridges almost free. If the hills field says the ground stands far above the road for a long stretch, the road would otherwise sit at the bottom of an endless trench, so <code>world/spans.js</code> roofs it and calls it a tunnel. If the field falls far below, the road would ride on a long earth berm, so it becomes a bridge. Detection uses no randomness of its own; the noise field already is the randomness, so the same seed always builds the same crossings.</p>
+</section>
+
+<section class="wu-section">
+<h3>Streaming an endless, deterministic road</h3>
+<p>The road never ends, so it lives in ring buffers indexed by distance along the road. <code>world/world.js</code> keeps parallel typed arrays (position, heading, curvature, width, surface, flags and so on) with a capacity of 16,384 samples at 2.5&nbsp;m spacing. The generator keeps 1,250&nbsp;m built ahead of the car and culls road more than 450&nbsp;m behind it, unless a section has to be held because newer road passes over it.</p>
+<p>The generator writes road as phrases (sweep chains, hairpin drops) before it compiles them into geometry. Every new section is validated against recent road for self-intersection, including against itself, since a 600&nbsp;m section can loop back past its own start. If a candidate fails, the generator rerolls it, up to four attempts per section, before falling back to a rescue path.</p>
+<p>Everything is a pure function of the run seed. Each random stream is derived through <code>hashCombine</code>, and the simulation, world and game code contain no <code>Math.random</code> outside the audio layer. That is what keeps the save small: <code>game/save.js</code> stores the seed, the route choices, run stats and the car's damage, and resuming rebuilds the world by replaying the choices. The harness drives the same seed twice for 90 seconds of simulated time and compares the car's state to nine decimal places.</p>
+</section>
+
+<section class="wu-section">
+<h3>An adaptive soundtrack arranged live</h3>
+<p>There are no audio files in the game. Engine, ambience and music are all synthesized in WebAudio. The music is split into three parts that can be reasoned about separately: <code>musicPlan(state)</code> is a pure function that decides what should play (which of nine layers, how loud, in what key and tempo), <code>score.js</code> holds each country's written material as data, and <code>makeMusic</code> is the arranger that actually schedules notes.</p>
+<p>The plan is built to be willing to go almost silent. At low flow only a quiet pad plays, and layers are added tier by tier as the player drives well, moving through song sections from <code>hush</code> to <code>roll</code>, <code>groove</code>, <code>theme</code> and <code>lift</code>, one step at a time. Each of the twelve countries, plus the Verge, has its own root and mode, and a key change waits for the next chord boundary so a border crossing sounds like a modulation, not a jump.</p>
+<p>The arranger is a sixteenth-note scheduler with a 250&nbsp;ms lookahead on the audio clock: each frame it schedules every step that falls before <code>now + 0.25</code>. If the tab stalls for more than half a second, it re-pins to the next bar instead of firing a burst of late notes. Because the plan is a pure function, the harness can assert musical rules directly, for example that quiet cruising is nearly silent, that more flow always adds layers, and that no two countries share a root or an instrument voice.</p>
+</section>
+
+<section class="wu-section">
+<h3>Tested like an engineering project</h3>
+<p><code>tools/overcrest-test.mjs</code> imports the game's own modules into Node and runs them headless. It has more than twenty modes, including generation sweeps, bot drives across several seeds, determinism and save/resume checks, the physics ladder, codriver timing, terrain clipping, special-event completability, music rules and a 30-minute simulated soak. The working rule I kept was that when a player reported a bug, it got a harness check that would have caught it.</p>
+<p>This browser build is the demo. The full version of Overcrest is being rebuilt from the ground up for Steam.</p>
+</section>
+              <div class="wu-links wu-foot"><a href="projects.html">&larr; Projects</a><a href="games/overcrest/index.html" class="primary">Play the demo</a></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+@@include('footer.htm')
