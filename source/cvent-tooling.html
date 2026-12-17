@@ -1,0 +1,49 @@
+@@include('header.htm', {"title": "Compiler tooling at Cvent — Quinn Savitt", "description": "What Quinn Savitt builds at Cvent: Roslyn analyzers, code fixes and incremental source generators used by every .NET developer at the company, plus OpenAPI tooling and a .NET monorepo."})
+
+<main class="site-wrapper">
+  <div class="pt-table">
+    <div class="pt-tablecell page-writeup relative">
+      <a href="resume.html" class="page-close" aria-label="Back to Resume"><i class="tf-ion-close"></i></a>
+
+      <div class="container">
+        <div class="row">
+          <div class="col-xs-12 col-md-offset-1 col-md-10 col-lg-offset-2 col-lg-8">
+            <div class="page-title text-center">
+              <h2>Compiler tooling at <span class="primary">Cvent</span><span class="title-bg">Work</span></h2>
+              <p>Software Engineer Intern &middot; Tysons, VA &middot; May 2025 &ndash; present</p>
+            </div>
+
+            <article class="wu-article">
+              <div class="wu-links"><a href="resume.html">&larr; Resume</a></div>
+<p class="wu-lede">At Cvent I work on the tooling every .NET developer at the company builds with: compile-time analyzers, automatic code fixes and source generators. It started as a summer internship in May 2025 and became a year-round role. This page describes the kind of problems I work on, without anything internal.</p>
+
+<section class="wu-section">
+<h3>Rules the compiler enforces</h3>
+<p>A Roslyn analyzer runs inside the C# compiler and the IDE, so a team convention stops being a wiki page and becomes a warning on the exact line that breaks it, as you type. Each one I write comes with a code fix where possible, so the warning offers a one-click correction instead of a lecture. I've written and shipped more than 100 analyzers and code fixes.</p>
+</section>
+
+<section class="wu-section">
+<h3>Code the compiler writes</h3>
+<p>Incremental source generators run during compilation and produce C# from what the developer already wrote, replacing hand-maintained boilerplate. "Incremental" is the hard part: a generator re-runs on every keystroke in the IDE, so it has to cache its pipeline carefully or it slows down everyone's editor. I've built 14 of them.</p>
+</section>
+
+<section class="wu-section">
+<h3>Keeping APIs and their specs in step</h3>
+<p>For an API-first platform project, scoped at six to twelve weeks, I shipped OpenAPI tooling, a post-processor for the generated specs, and analyzers that enforce routes, so the code and the published API contract can't drift apart. It was done in three weeks.</p>
+</section>
+
+<section class="wu-section">
+<h3>Shipping it to everyone</h3>
+<p>The analyzers and generators ship as three NuGet packages that every .NET developer at the company is required to use, which means every rule has to be right: a false positive shows up in every team's build. I also led a cross-team effort to bring the company's .NET tooling into one monorepo with new GitHub Actions infrastructure.</p>
+<p>Alongside the tooling, I built and published three Claude Skills for the team, which saved more than 120 hours of development work over one summer.</p>
+</section>
+              <div class="wu-links wu-foot"><a href="resume.html">&larr; Resume</a><a href="projects.html" class="primary">Projects</a></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+@@include('footer.htm')
