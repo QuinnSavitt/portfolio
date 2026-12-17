@@ -81,26 +81,16 @@
 	}
 
 	/* ---------------------------------------------------------------
-		Project grid
+		Project grid filter
 
-		Isotope is only loaded on projects.html, so both the library and
-		the grid have to be present before any of this runs.
+		The grid itself is CSS (see _projects.scss), so cards in a row
+		share one height. Filtering only hides the cards that do not match;
+		the grid closes the gaps by itself.
 	--------------------------------------------------------------- */
-	var grid = document.querySelector(".isotope-gutter");
+	var grid = document.querySelector(".projects-grid");
 
-	if (grid && typeof window.Isotope === "function") {
-		var iso = new window.Isotope(grid, {
-			itemSelector: "[class^=\"col-\"]",
-			percentPosition: true
-		});
-
-		// Card heights are measured at init, before the web fonts (and some
-		// images) arrive; once they do, the text reflows taller and the cards
-		// below would ride up into them. Measure again when everything is in.
-		var relayout = function () { iso.layout(); };
-		if (document.fonts && document.fonts.ready) { document.fonts.ready.then(relayout); }
-		window.addEventListener("load", relayout);
-
+	if (grid) {
+		var cells = grid.querySelectorAll(".project-cell");
 		var filters = document.querySelectorAll(".filter a");
 
 		Array.prototype.forEach.call(filters, function (link) {
@@ -112,7 +102,11 @@
 				});
 				link.classList.add("active");
 
-				iso.arrange({ filter: link.getAttribute("data-filter") });
+				var filter = link.getAttribute("data-filter");
+				Array.prototype.forEach.call(cells, function (cell) {
+					var show = filter === "*" || cell.matches(filter);
+					cell.classList.toggle("is-hidden", !show);
+				});
 			});
 		});
 	}

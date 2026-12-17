@@ -57,7 +57,6 @@ const PLUGIN_FILES = [
   "source/plugins/bootstrap/bootstrap.min.css",
   "source/plugins/icons/icons.css",
   "source/plugins/icons/icons.woff2",
-  "source/plugins/isotope/isotope.pkgd.min.js",
 ];
 
 function customPlumber(errTitle) {

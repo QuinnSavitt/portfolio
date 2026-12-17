@@ -7,7 +7,7 @@
   }
 }
 
-// Category filter row (isotope, wired up in script.js)
+// Category filter row (wired up in script.js)
 .projects-filter {
   list-style: none;
   margin: 0 0 40px;
@@ -31,11 +31,36 @@
   }
 }
 
-// Project card: square tile on top, always-visible details underneath
+// The grid: three columns, then two, then one. Grid rows stretch every
+// card to the tallest in its row, so tiles, titles and buttons line up.
+// (Isotope's masonry used to stack cards of different heights instead.)
+.projects-grid {
+  display: grid;
+  gap: 30px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 30px;
+  @media only screen and (max-width: 991px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media only screen and (max-width: 767px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.project-cell {
+  display: flex;
+  &.is-hidden {
+    display: none;
+  }
+}
+
+// Project card: tile on top, details underneath, buttons on the bottom edge
 .project-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   background-color: $light-dark;
   font-family: $open-sans;
-  margin-bottom: 30px;
   overflow: hidden;
   position: relative;
   text-align: left;
@@ -49,7 +74,8 @@
     align-items: center;
     background-color: #212a36;
     display: flex;
-    height: 190px;
+    flex: 0 0 auto;
+    height: 200px;
     justify-content: center;
     margin: 0;
     overflow: hidden;
@@ -62,7 +88,7 @@
       @include transition(all 0.45s ease 0s);
     }
     @media only screen and (max-width: 767px) {
-      height: 160px;
+      height: 180px;
     }
   }
   &:hover .project-thumb img {
@@ -70,6 +96,9 @@
   }
 
   .project-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     padding: 20px 22px 24px;
   }
 
@@ -110,7 +139,8 @@
   }
 
   .project-links {
-    margin-top: 12px;
+    margin-top: auto;
+    padding-top: 12px;
     // Not a link yet: a dashed outline marks where one is coming
     .link-soon {
       border: 1px dashed rgba($light, 0.3);
@@ -154,7 +184,7 @@
 
   // Screenshots fill the tile (the other thumbnails are logos, contained).
   .project-thumb.shot {
-    height: 210px;
+    height: 200px;
     img {
       height: 100%;
       max-height: none;

@@ -28,10 +28,10 @@
           </div>
         </div> <!-- /.row -->
 
-        <div class="row isotope-gutter">
+        <div class="projects-grid">
 
           <!-- Overcrest (spotlight: first in the grid, with a little more weight) -->
-          <div class="col-xs-12 col-sm-6 col-md-4 game">
+          <div class="project-cell game">
             <div class="project-item spotlight">
               <a href="games/overcrest/index.html" class="project-thumb shot">
                 <img src="images/works/overcrest.jpg" alt="Overcrest Demo: a rally car at night under the aurora, pace-note cards reading flat right, three right, four left" width="1200" height="630" decoding="async">
@@ -57,7 +57,7 @@
           </div>
 
           <!-- Archipelago (spotlight) -->
-          <div class="col-xs-12 col-sm-6 col-md-4 lang game">
+          <div class="project-cell lang game">
             <div class="project-item spotlight">
               <a href="games/archipelago/index.html" class="project-thumb shot">
                 <img src="images/works/archipelago.jpg" alt="Archipelago: a continent of hex-tile nations, each one a running program: FizzBuzz Market, Prime Sieve, Three-Town Grain Trade, Signal Keep" width="1200" height="720" decoding="async">
@@ -81,7 +81,7 @@
           </div>
 
           <!-- Bala's conjectures (spotlight: the papers) -->
-          <div class="col-xs-12 col-sm-6 col-md-4 research">
+          <div class="project-cell research">
             <div class="project-item spotlight">
               <a href="research.html" class="project-thumb">
                 <img src="images/works/bala.svg" alt="Divisibility statements from the papers: p to the 4th divides S sub minus m of p minus 1, and p cubed divides b of n" width="800" height="800" decoding="async">
@@ -106,7 +106,7 @@
           </div>
 
           <!-- TSPMO -->
-          <div class="col-xs-12 col-sm-6 col-md-4 lang">
+          <div class="project-cell lang">
             <div class="project-item">
               <a href="https://github.com/QuinnSavitt/tspmo" target="_blank" class="project-thumb">
                 <img src="images/works/tspmo.png" alt="TSPMO" width="512" height="512" loading="lazy" decoding="async">
@@ -128,7 +128,7 @@
           </div>
 
           <!-- QGraphic -->
-          <div class="col-xs-12 col-sm-6 col-md-4 lang game">
+          <div class="project-cell lang game">
             <div class="project-item">
               <span class="project-thumb">
                 <img src="images/works/qgraphic.svg" alt="QGraphic" width="800" height="800" loading="lazy" decoding="async">
@@ -147,7 +147,7 @@
           </div>
 
           <!-- Synta -->
-          <div class="col-xs-12 col-sm-6 col-md-4 lang apps">
+          <div class="project-cell lang apps">
             <div class="project-item">
               <a href="synta.html" class="project-thumb">
                 <img src="images/works/synta.svg" alt="Synta" width="800" height="800" loading="lazy" decoding="async">
@@ -170,7 +170,7 @@
           </div>
 
           <!-- Puissant Royale -->
-          <div class="col-xs-12 col-sm-6 col-md-4 game">
+          <div class="project-cell game">
             <div class="project-item">
               <a href="https://classicube.net" target="_blank" class="project-thumb">
                 <img src="images/works/classicube.svg" alt="Puissant Royale: a grid of terrain tiles like a wave function collapse map" width="800" height="800" loading="lazy" decoding="async">
@@ -192,7 +192,7 @@
           </div>
 
           <!-- Daily Games -->
-          <div class="col-xs-12 col-sm-6 col-md-4 game">
+          <div class="project-cell game">
             <div class="project-item">
               <a href="games.html" class="project-thumb">
                 <img src="images/works/dailygames.svg" alt="Daily Games" width="800" height="800" loading="lazy" decoding="async">
@@ -214,7 +214,7 @@
           </div>
 
           <!-- Pitch Speed -->
-          <div class="col-xs-12 col-sm-6 col-md-4 apps">
+          <div class="project-cell apps">
             <div class="project-item">
               <a href="https://github.com/QuinnSavitt/pitch-speed" target="_blank" class="project-thumb">
                 <img src="images/works/pitchspeed.svg" alt="Pitch Speed: a baseball in flight and a reading of 87 mph" width="800" height="800" loading="lazy" decoding="async">
@@ -236,7 +236,7 @@
           </div>
 
           <!-- Giveo -->
-          <div class="col-xs-12 col-sm-6 col-md-4 apps">
+          <div class="project-cell apps">
             <div class="project-item">
               <a href="https://github.com/spcoughlin/Giveo" target="_blank" class="project-thumb">
                 <img src="images/works/giveo.png" alt="Giveo" width="512" height="512" loading="lazy" decoding="async">
@@ -257,7 +257,7 @@
           </div>
 
           <!-- Puffinless Travel -->
-          <div class="col-xs-12 col-sm-6 col-md-4 apps">
+          <div class="project-cell apps">
             <div class="project-item">
               <a href="https://puffinlesstravel.com/" target="_blank" class="project-thumb">
                 <img src="images/works/puffinless.svg" alt="Puffinless Travel: a plane on a dotted flight path" width="800" height="800" loading="lazy" decoding="async">
@@ -274,7 +274,7 @@
           </div>
 
           <!-- Luna -->
-          <div class="col-xs-12 col-sm-6 col-md-4 apps">
+          <div class="project-cell apps">
             <div class="project-item">
               <span class="project-thumb">
                 <img src="images/works/luna.svg" alt="Luna: a mirror showing the time, the weather and a crescent moon" width="800" height="800" loading="lazy" decoding="async">
@@ -294,10 +294,5 @@
   </div> <!-- /.pt-table -->
 </main> <!-- /.site-wrapper -->
 
-<!-- Isotope drives the filter buttons above, and is needed nowhere else on the
-     site - so it loads here rather than in the shared footer. Deferred scripts
-     run in document order, so it is ready by the time script.js initialises the
-     grid. -->
-<script src="plugins/isotope/isotope.pkgd.min.js" defer></script>
 
 @@include('footer.htm')
