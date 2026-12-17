@@ -1,4 +1,4 @@
-@@include('header.htm', {"title": "How the papers work — Quinn Savitt", "description": "The ideas behind three papers proving Peter Bala's OEIS divisibility conjectures, and how each result was checked: Lean 4 proofs, independent verifiers and adversarial review."})
+@@include('header.htm', {"title": "How the papers work — Quinn Savitt", "description": "The ideas behind four papers proving Peter Bala's OEIS divisibility conjectures, and how each result was checked: Lean 4 proofs, independent verifiers and adversarial review."})
 
 <main class="site-wrapper">
   <div class="pt-table">
@@ -10,12 +10,12 @@
           <div class="col-xs-12 col-md-offset-1 col-md-10 col-lg-offset-2 col-lg-8">
             <div class="page-title text-center">
               <h2>How the <span class="primary">papers</span> work<span class="title-bg">Proofs</span></h2>
-              <p>Bala's conjectures &middot; three papers</p>
+              <p>Bala's conjectures &middot; four papers</p>
             </div>
 
             <article class="wu-article">
               <div class="wu-links"><a href="research.html">&larr; Research</a><a href="research.html" class="primary">Read the papers</a><a href="https://github.com/QuinnSavitt/bala-oeis-conjectures" target="_blank">GitHub</a></div>
-<p class="wu-lede">The three papers prove divisibility conjectures that Peter Bala posed on the OEIS: statements that certain binomial sums are divisible by p<sup>3</sup> or p<sup>4</sup>, or by large polynomials in n. This page explains the idea behind each proof and, just as important, how each result was checked.</p>
+<p class="wu-lede">The four papers prove divisibility conjectures that Peter Bala posed on the OEIS: statements that certain binomial sums are divisible by p<sup>3</sup> or p<sup>4</sup>, or by large polynomials in n. This page explains the idea behind each proof and, just as important, how each result was checked.</p>
 
 <section class="wu-section">
 <h3>Why these are hard</h3>
@@ -43,10 +43,17 @@
 </section>
 
 <section class="wu-section">
+<h3>A357512: where the exceptional primes come from</h3>
+<p>Bala conjectured that n<sup>4</sup> divides the odd moments u<sub>2m+1</sub>(n&minus;1) of the Ap&eacute;ry numbers for &zeta;(3), for every odd n that avoids some finite set of primes P(m), and he listed candidate sets up to m = 10. The question this paper answers is which primes those are, and why.</p>
+<p>The answer is a sharper statement that holds for every M: M<sup>4</sup>(M+1)<sup>4</sup> divides 2&thinsp;den(B<sub>w&minus;3</sub>)&thinsp;u<sub>w</sub>(M) for odd w &ge; 5. By the von Staudt&ndash;Clausen theorem, the denominator of a Bernoulli number is the product of the primes p with (p&minus;1) dividing its index, so the exceptional primes are exactly the odd p with (p&minus;1) | 2m&minus;2. These match Bala's lists except P(9), which has to be {3,&thinsp;5,&thinsp;17}, and for every m &le; 100 a computer check shows no smaller set works.</p>
+<p>The proof is a summation by parts against the two-term recurrence the summand satisfies in k, with Faulhaber power sums as weights. It uses nothing about the Ap&eacute;ry numbers themselves, and both the main theorem and Bala's congruence are formally verified in Lean&nbsp;4. Parts of this were proved earlier by others: the case m = 2, the A357510 conjecture and the exact criterion at prime n by rbajaj5, and the existence of some finite set, with larger sets, in Lean in open-math-agents. What is new is the sharp theorem for composite n and every m, the exact sets, and their minimality.</p>
+</section>
+
+<section class="wu-section">
 <h3>How the results were checked</h3>
 <p>Every result is checked by something other than the process that produced it.</p>
 <ul>
-<li><strong>Lean&nbsp;4 with Mathlib.</strong> The cases m &le; 8 of A357559 and the carry-count steps above are formal proofs. The library contains no <code>sorry</code>, and a script prints the axioms behind every headline theorem; each uses only Lean's three standard axioms. The m = 8 file alone takes 45 to 80 minutes to check.</li>
+<li><strong>Lean&nbsp;4 with Mathlib.</strong> The cases m &le; 8 of A357559, the carry-count steps above, and the A357512 main theorem and corollary are formal proofs. The library contains no <code>sorry</code>, and a script prints the axioms behind every headline theorem; each uses only Lean's three standard axioms. The m = 8 file alone takes 45 to 80 minutes to check.</li>
 <li><strong>A second, independent program.</strong> The cases m = 9, 10, 11 rest on a computer-certified finite case analysis. A separately written verifier re-checks the Gosper certificates symbolically, re-derives the chain identities by a different method, and re-proves every residue-class bound in the certificate files with its own code.</li>
 <li><strong>Adversarial review.</strong> Before release, separate reviewers whose job was to break each paper re-derived the proofs and tested every identity, congruence and valuation numerically: all primes below 400 for A374605/6 (about a million terms), every m &le; 20 and prime below 500 for A357560/1, and the A357559 bounds up to M = 1500.</li>
 </ul>
@@ -55,7 +62,7 @@
 <section class="wu-section">
 <h3>How the work was done</h3>
 <p>I chose the problems, directed the work, and reviewed and verified the results. An AI system, Anthropic's Claude, served as a research assistant: it explored proof strategies, ran the computer experiments, helped draft the papers, and wrote much of the Lean and Python code. That is exactly why the checking above matters: each result is verified independently of how it was found. I take full responsibility for the correctness of everything in the papers.</p>
-<p>The papers were completed on 3 November 2026 and made public on 28 November 2026. Other proofs of several of these conjectures appeared around the same time; each paper ends with a note listing them, and the repository's README gives the full timeline.</p>
+<p>The first three papers were completed on 3 November 2026 and made public on 28 November 2026; the A357512 proof was completed on 9 November and made public with its paper in December 2026. Other proofs of several of these conjectures appeared around the same time, some of them earlier; each paper credits them, and the repository's README gives the full timeline.</p>
 </section>
               <div class="wu-links wu-foot"><a href="research.html">&larr; Research</a><a href="research.html" class="primary">Read the papers</a><a href="https://github.com/QuinnSavitt/bala-oeis-conjectures" target="_blank">GitHub</a></div>
             </article>

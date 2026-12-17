@@ -12,7 +12,7 @@
           <div class="col-xs-12 col-md-offset-1 col-md-10 col-lg-offset-2 col-lg-8">
             <div class="page-title text-center">
               <h2>My <span class="primary">research</span><span class="title-bg">Research</span></h2>
-              <p>Number theory, mostly around sequences in the OEIS (the Online Encyclopedia of Integer Sequences): three papers on conjectures Peter Bala posed there, and some shorter proofs.</p>
+              <p>Number theory, mostly around sequences in the OEIS (the Online Encyclopedia of Integer Sequences): four papers on conjectures Peter Bala posed there, and some shorter proofs.</p>
             </div>
           </div>
         </div> <!-- /.row -->
@@ -23,7 +23,34 @@
             <div class="section-title research-head clear">
               <h3>Papers</h3>
             </div>
-            <p class="research-intro">Three preprints proving divisibility conjectures that Peter Bala posed on the OEIS, completed in November 2026. Each comes with its LaTeX source and verification scripts, and two are partly formalized in Lean&nbsp;4. For the ideas behind the proofs and how each result was checked, read <a href="papers-explained.html">how the papers work</a>.</p>
+            <p class="research-intro">Four preprints proving divisibility conjectures that Peter Bala posed on the OEIS, from November and December 2026. Each comes with its LaTeX source and verification scripts, and three include Lean&nbsp;4 formalizations. For the ideas behind the proofs and how each result was checked, read <a href="papers-explained.html">how the papers work</a>.</p>
+
+            <article class="pub-item">
+              <div class="pub-meta">
+                <span class="pub-status">Preprint</span>
+                <span>December 2026</span>
+                <span>Quinn Savitt</span>
+              </div>
+              <h3><a href="proofs/bala/a357512.pdf" target="_blank">Odd moments of the Ap&eacute;ry numbers for &zeta;(3): the exact exceptional primes in Bala's conjecture (OEIS A357512)</a></h3>
+              <p class="pub-desc">Bala conjectured that for each m &ge; 2 there is a finite set of primes P(m) such that n<sup>4</sup> divides the moment u<sub>2m+1</sub>(n&minus;1) for every odd n that avoids it, and listed candidate sets up to m = 10. This paper proves a sharper statement for every M and every odd w &ge; 5, M<sup>4</sup>(M+1)<sup>4</sup> | 2&thinsp;den(B<sub>w&minus;3</sub>)&thinsp;u<sub>w</sub>(M), which gives Bala's congruence for every odd n, prime or composite, with P(m) = {odd p : (p&minus;1) | 2m&minus;2}. These sets match Bala's lists except P(9) = {3,&thinsp;5,&thinsp;17}. The proof is a summation by parts with Faulhaber power sums as weights, and uses nothing about the Ap&eacute;ry numbers themselves.</p>
+              <ul class="pub-points">
+                <li>The main theorem (with its constants written as explicit prime products) and Bala's congruence are formally verified in Lean&nbsp;4</li>
+                <li>The sets P(m) are the smallest possible for every m &le; 100, checked by computer</li>
+                <li>Earlier work: the A357510 conjecture, the case m = 2 and the exact criterion at prime n were proved by rbajaj5 (July&ndash;August 2026), and a Lean proof that some finite P(m) exists, with larger sets, was merged in open-math-agents (29 November 2026). New here: the sharp theorem for composite n and every m, the exact sets, and their minimality.</li>
+              </ul>
+              <div class="project-tags">
+                <span class="tag-chip">Number Theory</span>
+                <span class="tag-chip">Ap&eacute;ry Numbers</span>
+                <span class="tag-chip">Bernoulli Numbers</span>
+                <span class="tag-chip">Lean 4</span>
+              </div>
+              <div class="project-links">
+                <a href="proofs/bala/a357512.pdf" target="_blank" class="primary">PDF</a>
+                <a href="https://github.com/QuinnSavitt/bala-oeis-conjectures/tree/main/papers/a357512" target="_blank">LaTeX source</a>
+                <a href="https://github.com/QuinnSavitt/bala-oeis-conjectures/tree/main/lean" target="_blank">Lean proofs</a>
+                <a href="https://oeis.org/A357512" target="_blank">OEIS A357512</a>
+              </div>
+            </article>
 
             <article class="pub-item">
               <div class="pub-meta">
@@ -104,7 +131,7 @@
 
             <div class="pub-note">
               <p>The papers, the Lean&nbsp;4 project and every verification script are in one repository: <a href="https://github.com/QuinnSavitt/bala-oeis-conjectures" target="_blank">QuinnSavitt/bala-oeis-conjectures</a>, archived on Zenodo as <a href="https://doi.org/10.5281/zenodo.25309164" target="_blank">doi:10.5281/zenodo.25309164</a>. Its README says exactly what is formally verified and what is computer-certified, how to reproduce each check, and how AI tools were used in the work.</p>
-              <p>The papers were completed on 3 November 2026 in a private repository, which became public on 28 November 2026. Other proofs of several of these conjectures appeared around the same time, some of them before the repository was public. Each paper ends with a note listing them, and the README gives the full timeline.</p>
+              <p>The first three papers were completed on 3 November 2026 in a private repository, which became public on 28 November 2026. The A357512 proof and its Lean formalization were completed on 9 November 2026 in private working files and made public with the paper in December 2026. Other proofs of several of these conjectures appeared around the same time, some of them earlier. Each paper credits them, and the README gives the full timeline.</p>
               <p>The papers are licensed CC BY&nbsp;4.0.</p>
             </div>
 
