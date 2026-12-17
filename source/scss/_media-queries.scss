@@ -244,3 +244,234 @@
 	}
 
 }
+
+
+/*============================================================
+	Phones, reworked (2026-12). The template's phone layout stacked
+	everything in one column under the fixed corner buttons. These rules
+	come last so they win over the older blocks above.
+==============================================================*/
+
+@media only screen and (max-width: 767px) {
+
+	// The big faded word behind each title is wider than a phone; clip it
+	// rather than let the whole page scroll sideways. (clip, unlike hidden,
+	// does not turn the wrapper into a scroll container.)
+	.site-wrapper {
+		overflow-x: clip;
+	}
+
+	// Content starts below the theme switch and the close button, which sit
+	// in the top corners.
+	.pt-table .pt-tablecell {
+		padding-bottom: 50px;
+		padding-top: 88px;
+	}
+
+	.page-close {
+		right: 18px;
+		top: 22px;
+	}
+
+	// The switch stays put while the page scrolls under it, so it needs its
+	// own background to stay readable over text.
+	.theme-toggle {
+		background-color: rgba($light, 0.92);
+		left: 18px;
+		top: 20px;
+	}
+	.dark .theme-toggle {
+		background-color: rgba(#0c0f15, 0.92);
+	}
+
+	.page-title {
+		margin-bottom: 36px;
+
+		h2 {
+			font-size: 32px;
+			line-height: 1.15;
+		}
+
+		.title-bg {
+			font-size: 46px;
+		}
+
+		p {
+			font-size: 15px;
+			line-height: 1.6;
+		}
+	}
+
+	// Home: a 2-3-2 honeycomb that fits one screen, instead of a 1,700 px
+	// column. Each hexagon keeps its desktop geometry, scaled to 0.66, and is
+	// placed by its centre (box 200 x 173.2, so left = cx - 100, top = cy - 86.6).
+	.page-home {
+		.page-title.home {
+			margin-bottom: 26px;
+		}
+
+		.hexagon-menu {
+			height: 342px;
+			margin: 0 auto;
+			position: relative;
+			width: 360px;
+		}
+
+		.hexagon-item,
+		.hexagon-item:nth-child(n + 5) {
+			float: none;
+			margin: 0;
+			position: absolute;
+			@include transform(rotate(30deg) scale(0.66));
+		}
+
+		.hexagon-item:nth-child(1) { left: 20px;  top: -20.6px; }
+		.hexagon-item:nth-child(2) { left: 140px; top: -20.6px; }
+		.hexagon-item:nth-child(3) { left: -40px; top: 83.4px; }
+		.hexagon-item:nth-child(4) { left: 80px;  top: 83.4px; }
+		.hexagon-item:nth-child(5) { left: 200px; top: 83.4px; }
+		.hexagon-item:nth-child(6) { left: 20px;  top: 187.4px; }
+		.hexagon-item:nth-child(7) { left: 140px; top: 187.4px; }
+
+		// Larger type inside, since the whole hexagon is drawn at two-thirds
+		.hex-content {
+			.icon {
+				font-size: 44px;
+				line-height: 40px;
+				margin-bottom: 12px;
+			}
+			.title {
+				font-size: 19px;
+				letter-spacing: 1.5px;
+				line-height: 28px;
+			}
+		}
+	}
+
+	// About: room between the bio and the skills list
+	.page-about .skills-list {
+		margin-bottom: 10px;
+	}
+	.page-about .col-md-6 + .col-md-6 {
+		margin-top: 24px;
+	}
+
+	// Resume: let each box grow to its content. A scroll area inside a
+	// scrolling page is hard to use with a thumb.
+	.history-scroller {
+		max-height: none;
+		overflow-y: visible;
+	}
+
+	// Projects: descriptions fold to five lines, with a button to open them
+	// (added by script.js only where the text is actually cut off).
+	.project-item {
+		.project-desc.is-folded {
+			display: -webkit-box;
+			overflow: hidden;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 5;
+		}
+		.desc-more {
+			background: none;
+			border: 0;
+			color: $primary-color;
+			font-family: $open-sans;
+			font-size: 12px;
+			font-weight: 600;
+			letter-spacing: 1px;
+			margin: -8px 0 12px;
+			padding: 6px 0;
+			text-transform: uppercase;
+		}
+	}
+
+	// Bigger tap targets for the filter row and card buttons
+	.projects-filter li {
+		margin: 0 8px 4px;
+	}
+	.projects-filter a {
+		padding: 8px 2px;
+	}
+	.project-item .project-links a,
+	.project-item .project-links .link-soon,
+	.pub-item .project-links a,
+	.wu-links a {
+		line-height: 38px;
+	}
+
+	// Write-ups and papers: slightly smaller reading type, full-width code
+	.wu-article {
+		p,
+		li {
+			font-size: 15px;
+		}
+		.wu-lede {
+			font-size: 17px;
+		}
+		h3 {
+			font-size: 19px;
+		}
+		pre {
+			margin-left: -15px;
+			margin-right: -15px;
+		}
+	}
+	.pub-item h3 {
+		font-size: 17px;
+	}
+}
+
+// Very narrow phones (under 390 px): shrink the honeycomb to fit.
+@media only screen and (max-width: 389px) {
+	.page-home .hexagon-menu {
+		margin-bottom: -34px;
+		margin-left: 50%;
+		@include transform(translateX(-50%) scale(0.9));
+		@include transform-origin(top center);
+	}
+}
+
+@media only screen and (max-width: 767px) {
+	// Home: the honeycomb and name sit in the middle of the screen
+	.pt-table .pt-tablecell.page-home {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 100vh;
+		min-height: 100svh;
+	}
+
+	// The fold button reads as a text link under the description
+	.project-item .desc-more {
+		align-self: flex-start;
+		text-align: left;
+	}
+
+	// About: the template spaced the first paragraph for a two-column layout
+	.about-author + p {
+		margin-bottom: 18px;
+	}
+
+	// Contact: space between the details and the form
+	.page-contact .col-sm-7 .section-title {
+		margin-top: 30px;
+	}
+
+	// Resume: drop the hexagon icons so the text gets the full width
+	.history-item {
+		padding-left: 22px;
+		padding-right: 18px;
+		.history-icon {
+			display: none;
+		}
+		h5 {
+			font-size: 15px;
+			line-height: 1.35;
+			margin-bottom: 4px;
+		}
+		span {
+			line-height: 1.6;
+		}
+	}
+}

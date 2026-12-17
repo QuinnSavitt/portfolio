@@ -81,6 +81,57 @@
 	}
 
 	/* ---------------------------------------------------------------
+		Project descriptions on phones
+
+		Folded to five lines (CSS) with a "More" button, so the page is not
+		one very long scroll. The button is only added where the text is
+		actually cut off, and nothing changes on wider screens.
+	--------------------------------------------------------------- */
+	var phone = window.matchMedia ? window.matchMedia("(max-width: 767px)") : null;
+	var descs = document.querySelectorAll(".project-item .project-desc");
+
+	function foldDescriptions() {
+		Array.prototype.forEach.call(descs, function (desc) {
+			var btn = desc.nextElementSibling && desc.nextElementSibling.classList.contains("desc-more")
+				? desc.nextElementSibling : null;
+			if (!phone || !phone.matches) {
+				desc.classList.remove("is-folded");
+				if (btn) { btn.remove(); }
+				return;
+			}
+			if (btn) { return; }
+			desc.classList.add("is-folded");
+			if (desc.scrollHeight <= desc.clientHeight + 2) {
+				desc.classList.remove("is-folded");
+				return;
+			}
+			btn = document.createElement("button");
+			btn.type = "button";
+			btn.className = "desc-more";
+			btn.textContent = "More";
+			btn.setAttribute("aria-expanded", "false");
+			btn.addEventListener("click", function () {
+				var open = desc.classList.toggle("is-folded") === false;
+				btn.textContent = open ? "Less" : "More";
+				btn.setAttribute("aria-expanded", open ? "true" : "false");
+			});
+			desc.parentNode.insertBefore(btn, desc.nextSibling);
+		});
+	}
+
+	if (descs.length) {
+		foldDescriptions();
+		// Web fonts change line breaks once they arrive
+		if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () {
+			Array.prototype.forEach.call(document.querySelectorAll(".desc-more"), function (b) {
+				if (b.getAttribute("aria-expanded") === "false") { b.previousElementSibling.classList.remove("is-folded"); b.remove(); }
+			});
+			foldDescriptions();
+		}); }
+		if (phone && phone.addEventListener) { phone.addEventListener("change", foldDescriptions); }
+	}
+
+	/* ---------------------------------------------------------------
 		Project grid filter
 
 		The grid itself is CSS (see _projects.scss), so cards in a row
