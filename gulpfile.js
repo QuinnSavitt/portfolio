@@ -30,7 +30,7 @@ const DEST = "theme/";
 const path_ = {
   src: {
     html: "source/*.html",
-    others: "source/*.+(php|ico|png)",
+    others: "source/*.+(php|ico|png|pdf)",
     htminc: "source/partials/**/*.htm",
     incdir: "source/partials/",
     js: "source/js/*.js",

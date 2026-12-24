@@ -1,4 +1,4 @@
-@@include('header.htm', {"title": "Resume — Quinn Savitt", "description": "Resume of Quinn Savitt: education, work experience and skills. DC metro area, willing to relocate."})
+@@include('header.htm', {"title": "Resume — Quinn Savitt", "description": "Resume of Quinn Savitt: education, work experience, projects, research and skills, with a PDF to download. DC metro area, willing to relocate."})
 
 <main class="site-wrapper">
   <div class="pt-table">
@@ -14,6 +14,7 @@
               <h2>My <span class="primary">history</span> <span class="title-bg">Resume</span></h2>
               <p>DC Metro Area &bull; Willing to Relocate &bull; <a href="mailto:quinnsavitt@gmail.com">quinnsavitt@gmail.com</a><br>
                  <a href="https://www.linkedin.com/in/quinn-savitt/" target="_blank">LinkedIn</a> &bull; <a href="https://github.com/QuinnSavitt" target="_blank">GitHub</a></p>
+              <div class="resume-download"><a href="Quinn_Savitt_Resume.pdf" target="_blank">Resume PDF</a></div>
             </div>
           </div>
         </div> <!-- /.row -->
@@ -43,7 +44,7 @@
                   </div>
                   <div class="history-text">
                     <h5>Number Theory Papers</h5>
-                    <span>4 preprints proving Peter Bala's OEIS conjectures, parts verified in Lean&nbsp;4 &bull; <a href="research.html">Read them</a></span>
+                    <span>4 preprints proving divisibility conjectures by Peter Bala on 6 OEIS sequences, parts formally verified in Lean&nbsp;4 &bull; <a href="research.html">Read them</a></span>
                   </div>
                 </div>
                 <div class="history-item">
@@ -68,6 +69,37 @@
                 </div>
               </div>
             </div>
+            <div class="history-block resume-projects">
+              <div class="section-title light clear">
+                <h3>Selected Projects</h3>
+              </div>
+              <div class="history-scroller">
+                <div class="history-item">
+                  <div class="history-text">
+                    <h5>Overcrest</h5>
+                    <span>A rally roguelike coming soon to Steam under my studio, with its own 120&nbsp;Hz car physics and endless seeded roads &bull; <a href="https://hiddencoastgames.com" target="_blank">Hidden Coast Games</a></span>
+                  </div>
+                </div>
+                <div class="history-item">
+                  <div class="history-text">
+                    <h5>Archipelago</h5>
+                    <span>A visual programming language on tagged-token dataflow, with exact rewind and 165 puzzles &bull; <a href="archipelago-language.html">How it works</a></span>
+                  </div>
+                </div>
+                <div class="history-item">
+                  <div class="history-text">
+                    <h5>Agent Deck</h5>
+                    <span>A Windows app that runs every Claude Code session on a PC from one window &bull; <a href="https://github.com/QuinnSavitt/agent-deck" target="_blank">GitHub</a></span>
+                  </div>
+                </div>
+                <div class="history-item">
+                  <div class="history-text">
+                    <h5>TSPMO and QGraphic</h5>
+                    <span>Two bootstrapped programming languages, one general purpose and one for LED matrix graphics &bull; <a href="https://github.com/QuinnSavitt/tspmo" target="_blank">GitHub</a></span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div> <!-- /.col -->
 
           <!-- Work Experience Column -->
@@ -86,12 +118,11 @@
                     <h5>Software Engineer Intern, Cvent</h5>
                     <span>Tysons, VA &bull; May 2025 &ndash; Present &bull; <a href="cvent-tooling.html">What I build there</a></span>
                     <ul>
-                      <li>Became an integral member of a backend development team focused on compiler development and algorithmic optimization using C# and Powershell.</li>
-                      <li>Independently completed a 6&ndash;12 week API-first platform project in 3 weeks, shipping OpenAPI tooling, a spec post-processor, and route enforcement analyzers as production NuGet packages.</li>
-                      <li>Developed and published 100+ Roslyn analyzers and codefixes, plus 14 incremental source generators, packaged as 3 NuGet packages mandatory for all .NET developers at the company.</li>
-                      <li>Led cross-team efforts to unify all .NET tooling into a monorepo and build a new GitHub Actions infrastructure.</li>
-                      <li>Independently created, utilized, published 3 Claude Skills to save 120+ hours of team dev work over one Summer.</li>
-                      <li>Received a top performance score in 6 straight quarters. Was offered and accepted a unique opportunity for year-round employment.</li>
+                      <li>Built and shipped 100+ Roslyn analyzers and code fixes and 14 incremental source generators in C#, packaged as 3 NuGet packages that are mandatory for every .NET developer at the company.</li>
+                      <li>Independently delivered an API-first platform project scoped at 6&ndash;12 weeks in 3 weeks: OpenAPI tooling, a spec post-processor and route-enforcement analyzers, all released as production NuGet packages.</li>
+                      <li>Led a cross-team effort to unify the company&rsquo;s .NET tooling in one monorepo with new GitHub Actions infrastructure.</li>
+                      <li>Created and published 3 Claude Skills that saved the team 120+ hours of development work in one summer.</li>
+                      <li>Earned a top performance score in 9 straight review cycles; offered and accepted a year-round role after a summer internship.</li>
                     </ul>
                   </div>
                 </div>
@@ -104,9 +135,8 @@
                     <h5>Engineer/Model Response Trainer, Outlier AI</h5>
                     <span>April 2024 &ndash; September 2024</span>
                     <ul>
-                      <li>Trained 7 models from 5 different customers by engineering and fulfilling challenging prompts in Python and C#.</li>
-                      <li>Reviewed and revised 1,000+ model responses by debugging and refactoring using Python, Java, and C#.</li>
-                      <li>Performed peer QA of 50+ other employees to ensure quality in Python.</li>
+                      <li>Trained 7 AI models for 5 customers by writing and solving challenging prompts in Python and C#.</li>
+                      <li>Debugged and refactored 1,000+ model responses in Python, Java and C#; reviewed Python work by 50+ peers.</li>
                     </ul>
                   </div>
                 </div>
@@ -141,21 +171,25 @@
               <div class="skills-group">
                 <h5>Technologies</h5>
                 <span class="skills-chips">
-                  <span class="tag-chip">Source Generators</span>
-                  <span class="tag-chip">Roslyn Analyzers</span>
-                  <span class="tag-chip">Claude</span>
+                  <span class="tag-chip">Roslyn</span>
+                  <span class="tag-chip">.NET</span>
+                  <span class="tag-chip">NuGet</span>
+                  <span class="tag-chip">GitHub Actions</span>
+                  <span class="tag-chip">OpenAPI</span>
+                  <span class="tag-chip">FastAPI</span>
                   <span class="tag-chip">Three.js</span>
-                  <span class="tag-chip">Android</span>
+                  <span class="tag-chip">Claude Skills</span>
+                  <span class="tag-chip">AWS</span>
                   <span class="tag-chip">MySQL</span>
                   <span class="tag-chip">Git</span>
-                  <span class="tag-chip">RegExp</span>
-                  <span class="tag-chip">AWS</span>
+                  <span class="tag-chip">PowerShell</span>
                 </span>
               </div>
               <div class="skills-group">
                 <h5>Concepts</h5>
                 <span class="skills-chips">
                   <span class="tag-chip">Compilers</span>
+                  <span class="tag-chip">Language Design</span>
                   <span class="tag-chip">Algorithm Design</span>
                   <span class="tag-chip">Game Theory</span>
                   <span class="tag-chip">Number Theory</span>

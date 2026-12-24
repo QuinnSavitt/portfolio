@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- Source of source/Quinn_Savitt_Resume.pdf. Edit, then run: node tools/resume/build.mjs
+     Keep source/resume.html (the site's page) saying the same things. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quinn Savitt - Resume</title>
+<style>
+  @page { size: letter; margin: 0.46in 0.6in 0.42in; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 10.4pt/1.34 Calibri, Carlito, sans-serif; font-variant-ligatures: none; color: #1c1f24; }
+  a { color: #1a4fa3; text-decoration: none; }
+  header { text-align: center; }
+  h1 { font-size: 25pt; line-height: 1.05; font-weight: 700; letter-spacing: .3pt; color: #14181f; }
+  .contact { margin-top: 3pt; font-size: 9.8pt; white-space: nowrap; }
+  .contact i { font-style: normal; color: #9aa3b0; padding: 0 3.5pt; }
+  h2 { font-size: 11.5pt; line-height: 1.15; color: #1a4fa3; border-bottom: 1pt solid #1a4fa3; margin: 11pt 0 4pt; padding-bottom: 1.5pt; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .row + .row, ul + .row { margin-top: 5pt; }
+  .row > span:last-child { white-space: nowrap; padding-left: 12pt; color: #454c57; }
+  .tech { color: #5a626e; }
+  ul { list-style: none; }
+  li { position: relative; padding-left: 11pt; margin-top: 1.7pt; }
+  li::before { content: "•"; position: absolute; left: 2pt; color: #1a4fa3; }
+  p.line { margin-top: 1.7pt; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quinn Savitt</h1>
+  <p class="contact">DC Metro Area, willing to relocate<i>|</i><a href="mailto:quinnsavitt@gmail.com">quinnsavitt@gmail.com</a><i>|</i><a href="https://quinnsavitt.com">quinnsavitt.com</a><i>|</i><a href="https://github.com/QuinnSavitt">github.com/QuinnSavitt</a><i>|</i><a href="https://www.linkedin.com/in/quinn-savitt/">linkedin.com/in/quinn-savitt</a></p>
+</header>
+
+<h2>Education</h2>
+<div class="row"><span><b>University of Maryland, College Park</b>, B.S. in Computer Science, Computer Science Honors Program</span><span>May 2027</span></div>
+<p class="line">Research areas: derandomization, game theory, determinism</p>
+
+<h2>Experience</h2>
+<div class="row"><span><b>Software Engineer Intern, Cvent</b>, Tysons, VA</span><span>May 2025 – Present</span></div>
+<ul>
+  <li>Built and shipped <b>100+ Roslyn analyzers and code fixes</b> and <b>14 incremental source generators</b> in C#, packaged as 3 NuGet packages that are mandatory for every .NET developer at the company.</li>
+  <li>Independently delivered an API-first platform project scoped at 6–12 weeks in <b>3 weeks</b>: OpenAPI tooling, a spec post-processor and route-enforcement analyzers, all released as production NuGet packages.</li>
+  <li>Led a cross-team effort to unify the company’s .NET tooling in <b>one monorepo</b> with new GitHub Actions infrastructure.</li>
+  <li>Created and published 3 Claude Skills that saved the team <b>120+ hours</b> of development work in one summer.</li>
+  <li>Earned a <b>top performance score in 9 straight review cycles</b>; offered and accepted a year-round role after a summer internship.</li>
+</ul>
+<div class="row"><span><b>Engineer / Model Response Trainer, Outlier AI</b></span><span>April 2024 – September 2024</span></div>
+<ul>
+  <li>Trained <b>7 AI models</b> for 5 customers by writing and solving challenging prompts in Python and C#.</li>
+  <li>Debugged and refactored <b>1,000+ model responses</b> in Python, Java and C#; reviewed Python work by 50+ peers.</li>
+</ul>
+
+<h2>Projects</h2>
+<div class="row"><span><b>Overcrest</b>, <span class="tech">JavaScript, Three.js</span></span><span><a href="https://hiddencoastgames.com">hiddencoastgames.com</a></span></div>
+<ul>
+  <li>Rally roguelike coming soon to Steam under my studio, Hidden Coast Games, with a free browser demo. Built the 120 Hz car physics, seeded endless road and terrain generation, and scripted drivers that regression-test the handling.</li>
+</ul>
+<div class="row"><span><b>Archipelago</b>, <span class="tech">TypeScript, Canvas</span></span><span><a href="https://quinnsavitt.com/archipelago-language.html">quinnsavitt.com/archipelago-language</a></span></div>
+<ul>
+  <li>Visual programming language built on tagged-token dataflow, with functions, recursion and exact rewind. Its 165 puzzles run up to an ALU made from NAND gates, and automated tests check that every one is solvable.</li>
+</ul>
+<div class="row"><span><b>Agent Deck</b>, <span class="tech">C#, .NET 8, WebView2, ConPTY</span></span><span><a href="https://github.com/QuinnSavitt/agent-deck">github.com/QuinnSavitt/agent-deck</a></span></div>
+<ul>
+  <li>Windows app, released on GitHub, that runs every Claude Code session on a PC from one window: live status, approvals, diffs, job queues and phone access.</li>
+</ul>
+<div class="row"><span><b>TSPMO and QGraphic</b>, <span class="tech">Python</span></span><span><a href="https://github.com/QuinnSavitt/tspmo">github.com/QuinnSavitt/tspmo</a></span></div>
+<ul>
+  <li>Two bootstrapped languages: TSPMO, Turing complete with modules and recursion, and QGraphic, a language and graphics engine for LED matrix displays with WebSockets, a linting and auto-formatting editor, and animation tools.</li>
+</ul>
+<div class="row"><span><b>Giveo</b>, <span class="tech">Python, FastAPI</span></span><span>Hackathon winner</span></div>
+<ul>
+  <li>Built the recommendation algorithm (a bimodal regression model) and API for an app matching users to charities.</li>
+</ul>
+<div class="row"><span><b>Puissant Royale</b>, <span class="tech">C#, Lua, MySQL</span></span><span>Open source</span></div>
+<ul>
+  <li>Built world generation on a modified wave function collapse, and an NPC scripting language, for a Classicube server.</li>
+</ul>
+
+<h2>Research</h2>
+<ul>
+  <li><b>4 number theory preprints</b> (2026) proving divisibility conjectures by Peter Bala on 6 OEIS sequences, including every conjecture on four of them; parts formally verified in <b>Lean 4</b>. <a href="https://quinnsavitt.com/research.html">quinnsavitt.com/research</a>, <a href="https://doi.org/10.5281/zenodo.25309164">doi:10.5281/zenodo.25309164</a></li>
+  <li>3 shorter proofs of relationships between OEIS sequences (A383249, A383250, A383500).</li>
+</ul>
+
+<h2>Skills</h2>
+<p class="line"><b>Languages:</b> C#, Python, TypeScript, JavaScript, Java, Kotlin, C, Rust, OCaml, Assembly, Lean 4</p>
+<p class="line"><b>Technologies:</b> Roslyn, .NET, NuGet, GitHub Actions, OpenAPI, FastAPI, Three.js, Claude Skills, AWS, MySQL, Git, PowerShell</p>
+<p class="line"><b>Concepts:</b> compilers, language design, algorithm design, formal verification, number theory, game theory</p>
+</body>
+</html>
