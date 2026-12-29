@@ -109,8 +109,9 @@ ul { padding: 0; list-style: none; }
   background: var(--post); color: var(--board); border-radius: 2px; white-space: nowrap;
 }
 
-/* the crest mark: the game's own glyph. Paint on a board. */
-.crest { display: block; width: 120px; height: 44px; color: var(--paint); }
+/* the mark: a peak of sixteen faces */
+.summitmark { display: block; width: 95px; height: 86px; }
+.summitpeak { display: block; width: 36px; height: 32px; }
 
 /* a stat: a label over a numeral */
 .stat span { display: block; font-weight: 600; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--verge); }
@@ -133,7 +134,7 @@ ul { padding: 0; list-style: none; }
   width: 288px; flex: none; background: var(--board); color: var(--post);
   padding: 32px 28px 32px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; scrollbar-width: none;
 }
-.sheet-col .crest { margin-top: auto; padding-top: 24px; box-sizing: content-box; }
+.sheet-col .summitmark { margin-top: auto; padding-top: 24px; box-sizing: content-box; }
 .sheet .h1 { margin-top: 4px; }
 .sheet .intro { margin-top: 16px; color: var(--verge); font-size: 18px; max-width: 760px; }
 /* the foot of a sheet (back, end the journey, the seed) stays pinned to the
@@ -156,8 +157,8 @@ ul { padding: 0; list-style: none; }
  * The board before the first board: the name, a rule that fills, the
  * honest stage of the load. */
 #loading { background: var(--board); color: var(--post); z-index: 50; }
-#loading .load { position: absolute; left: var(--safe); bottom: 168px; width: min(738px, calc(100vw - 96px)); }
-#loading .crest { margin-bottom: 24px; }
+#loading .load { position: absolute; left: var(--safe); bottom: 168px; width: max-content; max-width: calc(100vw - 96px); }
+#loading .summitmark { margin-bottom: 24px; }
 #loading .marque { margin-top: 12px; }
 #loading .load .l { margin-top: 0; }
 .roadline { position: relative; margin-top: 12px; height: 4px; background: var(--track); }
@@ -179,23 +180,18 @@ ul { padding: 0; list-style: none; }
 
 /* ---------------------------------------------------------------- title
  * The attract drive runs behind, unscrimmed. The name is a sign at the
- * bottom left with the road drawn under it (solid, the crest, the dashes
- * running off right); the fingerpost of plates stands at the right. */
+ * bottom left with the road drawn under it (sixteen dashes and
+ * the summit); the fingerpost of plates stands at the right. */
 #title { display: none; background: transparent; }
 #title.on { display: block; }
 .t-live { position: absolute; left: var(--safe); top: var(--safe); padding: 9px 16px; background: var(--plate); font-weight: 600; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--verge); }
 .t-live b { color: var(--post); margin-right: 8px; }
-.t-sign { position: absolute; left: var(--safe); bottom: 144px; width: min(620px, calc(100vw - 96px)); padding: 24px 32px 24px; background: var(--plate); }
-.t-sign .marque { margin-top: 12px; color: var(--post); }
-.t-road { display: flex; align-items: flex-end; margin-top: 16px; height: 44px; color: var(--paint); }
-.t-road .solid { flex: 0 0 30%; height: 4px; background: currentColor; }
-.t-hump { flex: none; width: 120px; height: 44px; display: block; }
-.t-road .dashes {
-  flex: 1; height: 4px;
-  background: repeating-linear-gradient(90deg, currentColor 0 16px, transparent 16px 32px);
-  -webkit-mask-image: linear-gradient(90deg, #000 20%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 20%, transparent 100%);
-}
+.t-sign { position: absolute; left: var(--safe); bottom: 144px; width: max-content; max-width: calc(100vw - 96px); padding: 24px 32px 24px; background: var(--plate); }
+.t-sign .marque { margin-top: 12px; color: var(--post); white-space: nowrap; font-size: min(128px, 8.6vw); }
+.t-road { display: flex; align-items: flex-end; margin-top: 16px; height: 32px; color: var(--paint); }
+/* sixteen dashes, a stop each, then the summit */
+.t-road .summitpeak { flex: none; }
+.t-road .dashes { flex: 1; height: 4px; background: linear-gradient(90deg, currentColor 62%, transparent 0) 0 0 / calc(100% / 16) 100%; }
 .t-side { position: absolute; right: var(--safe); bottom: 104px; width: min(400px, calc(100vw - 96px)); display: flex; flex-direction: column; gap: 10px; }
 .t-seed { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 24px; background: var(--post); color: var(--board); }
 .t-seed .l { color: var(--verge); }
@@ -553,12 +549,10 @@ body.cb .meter.low .lbl { color: #e69f00; }
 <body>
 <canvas id="gl"></canvas>
 
-<!-- the crest mark, defined once: the pace-note glyph for "over crest" -->
+<!-- the mark: sixteen faces, the top one lit -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="crestmark" viewBox="0 0 120 44">
-    <path d="M44,38 H80" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="2 8"/>
-    <path d="M4,38 H32 C42,38 46,8 60,8 C74,8 78,38 88,38 H116" fill="none" stroke="currentColor" stroke-width="4"/>
-  </symbol>
+  <symbol id="summitmark" viewBox="0 0 84 76"><path fill="#f3f0e8" d="M42.0,0.8 51.8,18.2 32.2,18.2Z"/><path fill="#f5bb2b" d="M31.5,19.8 41.2,37.2 21.8,37.2ZM21.8,38.8 41.2,38.8 31.5,56.2ZM31.5,57.8 41.2,75.2 21.8,75.2Z"/><path fill="#f0ab1d" d="M32.2,19.8 51.8,19.8 42.0,37.2ZM42.0,38.8 51.8,56.2 32.2,56.2ZM32.2,57.8 51.8,57.8 42.0,75.2Z"/><path fill="#dc8a20" d="M52.5,19.8 62.2,37.2 42.8,37.2ZM42.8,38.8 62.2,38.8 52.5,56.2ZM52.5,57.8 62.2,75.2 42.8,75.2Z"/><path fill="#f8c541" d="M21.0,38.8 30.8,56.2 11.2,56.2ZM11.2,57.8 30.8,57.8 21.0,75.2Z"/><path fill="#cb7020" d="M63.0,38.8 72.8,56.2 53.2,56.2ZM53.2,57.8 72.8,57.8 63.0,75.2Z"/><path fill="#fbd25f" d="M10.5,57.8 20.2,75.2 0.8,75.2Z"/><path fill="#b9561f" d="M73.5,57.8 83.2,75.2 63.8,75.2Z"/></symbol>
+  <symbol id="summitpeak" viewBox="0 0 84 76"><path fill="#f3f0e8" d="M42.0,0.0 57.1,27.4 26.9,27.4Z"/><path fill="currentColor" d="M23.7,33.1 60.3,33.1 84.0,76.0 0.0,76.0Z"/></symbol>
 </svg>
 
 <!-- HUD -->
@@ -595,7 +589,7 @@ body.cb .meter.low .lbl { color: #e69f00; }
 <!-- screens -->
 <div class="screen on" id="loading">
   <div class="load">
-    <svg class="crest"><use href="#crestmark"/></svg>
+    <svg class="summitmark"><use href="#summitmark"/></svg>
     <div class="l">An endless rally roguelike</div>
     <div class="marque" id="loadMarque">Summit Sixteen</div>
     <div class="roadline" id="loadRule"></div>
@@ -613,12 +607,7 @@ document.getElementById("loadStatus").textContent = "fetching the engine (code, 
   <div class="board t-sign">
     <div class="l">An endless rally roguelike</div>
     <div class="marque">Summit Sixteen</div>
-    <div class="t-road"><i class="solid"></i>
-      <svg class="t-hump" viewBox="0 0 120 44" aria-hidden="true">
-        <path d="M44,42 H80" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="2 8"/>
-        <path d="M0,42 H32 C42,42 46,8 60,8 C74,8 78,42 88,42 H120" fill="none" stroke="currentColor" stroke-width="4"/>
-      </svg>
-      <i class="dashes"></i></div>
+    <div class="t-road"><i class="dashes"></i><svg class="summitpeak" aria-hidden="true"><use href="#summitpeak"/></svg></div>
   </div>
   <div class="t-side">
     <label class="t-seed" for="seedInput"><span class="l sm">Seed</span><input id="seedInput" placeholder="leave blank for a new road" spellcheck="false" autocomplete="off"></label>

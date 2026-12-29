@@ -415,7 +415,7 @@ function boot() {
       stat("Longest", ((meta.bestDist || 0) / 1000).toFixed(1) + " km") +
       stat("Best score", Math.round(meta.bestScore || 0).toLocaleString()) +
       ((meta.sweepRuns || 0) > 0 ? stat("Sweep best", `waystation ${meta.bestSweepWaystations || 0}`) : "") +
-      `<svg class="crest"><use href="#crestmark"/></svg>`;
+      `<svg class="summitmark"><use href="#summitmark"/></svg>`;
     const byCountry = {};
     for (const c of meta.postcards || []) (byCountry[c.country || "Elsewhere"] = byCountry[c.country || "Elsewhere"] || []).push(c);
     const list = document.getElementById("galList");
@@ -447,7 +447,7 @@ function boot() {
       `<div class="stat lg"><span>Marked</span><b>${done} of ${ACHIEVEMENTS.length}</b></div>` +
       (book.some((ch) => ch.done > 0) ? book.filter((ch) => ch.done > 0) : book).slice(0, 5)
         .map((ch) => `<div class="stat"><span>${ch.title}</span><b>${ch.done} / ${ch.total}</b></div>`).join("") +
-      `<svg class="crest"><use href="#crestmark"/></svg>`;
+      `<svg class="summitmark"><use href="#summitmark"/></svg>`;
     const when = (rec) => {
       if (!rec) return "";
       const d = new Date(rec.at);

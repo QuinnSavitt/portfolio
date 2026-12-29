@@ -24,7 +24,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</
 function statsHtml(list) {
   return list.filter(Boolean).map(([k, v], i) =>
     `<div class="stat${i === 0 ? " lg" : ""}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("") +
-    `<svg class="crest"><use href="#crestmark"/></svg>`;
+    `<svg class="summitmark"><use href="#summitmark"/></svg>`;
 }
 
 export function makeWaystationUI() {
