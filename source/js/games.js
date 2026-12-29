@@ -36,11 +36,11 @@
             live: true
         },
         {
-            id: "overcrest",
-            title: "Overcrest Demo",
+            id: "summit-sixteen",
+            title: "Summit Sixteen Demo",
             tagline: "An endless rally roguelike. A road that never ends, a codriver you learn to trust, waystations where the car becomes something stranger. The full version, rebuilt from the ground up with new graphics, cars and physics, is coming soon to Steam.",
             icon: "tf-compass",
-            url: "games/overcrest/index.html",
+            url: "games/summit-sixteen/index.html",
             daily: false,
             live: true,
             featured: true

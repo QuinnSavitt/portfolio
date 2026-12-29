@@ -38,6 +38,22 @@ from = "/publications"
 to = "/research"
 status = 301
 
+# The rally game has a new name; keep old links working.
+[[redirects]]
+from = "/games/overcrest/*"
+to = "/games/summit-sixteen/:splat"
+status = 301
+
+[[redirects]]
+from = "/overcrest-engine.html"
+to = "/summit-sixteen-engine.html"
+status = 301
+
+[[redirects]]
+from = "/overcrest-engine"
+to = "/summit-sixteen-engine"
+status = 301
+
 [[headers]]
 for = "/*" # This defines which paths this specific [[headers]] block will cover.
 
